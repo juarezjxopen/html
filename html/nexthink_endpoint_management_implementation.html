@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexThink Endpoint Management Automation - Implementation Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #00a8e1 0%, #0077b5 100%);
+            color: white;
+            padding: 50px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .header p {
+            font-size: 1.3em;
+            opacity: 0.95;
+        }
+        .content {
+            padding: 50px;
+        }
+        h2 {
+            color: #00a8e1;
+            font-size: 2.2em;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #00a8e1;
+        }
+        h3 {
+            color: #0077b5;
+            font-size: 1.6em;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        h4 {
+            color: #005a8c;
+            font-size: 1.3em;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        p {
+            margin-bottom: 15px;
+        }
+        ul, ol {
+            margin-left: 30px;
+            margin-bottom: 20px;
+        }
+        li {
+            margin-bottom: 10px;
+        }
+        pre {
+            background: #f8f9fa;
+            border-left: 4px solid #00a8e1;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 20px 0;
+            font-size: 0.9em;
+        }
+        code {
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            color: #333;
+        }
+        .highlight-box {
+            background: #e7f5ff;
+            border-left: 5px solid #00a8e1;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .success-box {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #00a8e1;
+            color: white;
+            font-weight: bold;
+        }
+        tr:hover {
+            background: #f5f5f5;
+        }
+        .phase-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: white;
+            margin: 10px 5px;
+        }
+        .phase1 {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .phase2 {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .phase3 {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .toc {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+        }
+        .toc h2 {
+            margin-top: 0;
+            border-bottom: none;
+        }
+        .toc ul {
+            list-style: none;
+            margin-left: 0;
+        }
+        .toc li {
+            margin-bottom: 8px;
+        }
+        .toc a {
+            color: #0077b5;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .toc a:hover {
+            color: #00a8e1;
+        }
+        .footer {
+            background: #333;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .icon {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 NexThink Endpoint Management Automation</h1>
+            <p>Implementation Guide</p>
+        </div>
+
+        <div class="content">
+            <div class="toc">
+                <h2>📋 Table of Contents</h2>
+                <ul>
+                    <li><a href="#overview">Overview</a></li>
+                    <li><a href="#what-automates">What NexThink Automates</a></li>
+                    <li><a href="#prerequisites">Prerequisites</a></li>
+                    <li><a href="#phase1">Phase 1: Setup & Configuration</a></li>
+                    <li><a href="#phase2">Phase 2: Automation Use Cases</a></li>
+                    <li><a href="#phase3">Phase 3: Dashboard & Monitoring</a></li>
+                    <li><a href="#phase4">Phase 4: Alerting & Notifications</a></li>
+                    <li><a href="#phase5">Phase 5: Optimization & Scaling</a></li>
+                    <li><a href="#best-practices">Best Practices</a></li>
+                    <li><a href="#metrics">Success Metrics</a></li>
+                    <li><a href="#troubleshooting">Troubleshooting</a></li>
+                </ul>
+            </div>
+
+            <h2 id="overview"><span class="icon">📋</span>Overview</h2>
+            <p>This guide provides step-by-step instructions for implementing <strong>Endpoint Management automation</strong> using <strong>NexThink</strong> to automatically detect, diagnose, and remediate common endpoint issues.</p>
+
+            <h2 id="what-automates"><span class="icon">🎯</span>What NexThink Endpoint Management Automates</h2>
+            <div class="highlight-box">
+                <p><strong>Based on your data analysis:</strong> 1,038 incidents for Service Requests, NexThink can automate:</p>
+                <ul>
+                    <li><strong>Hardware Issues:</strong> Laptop, desktop, workstation problems</li>
+                    <li><strong>Performance Degradation:</strong> Slow computers, freezing</li>
+                    <li><strong>Resource Management:</strong> CPU, memory, disk space issues</li>
+                    <li><strong>Driver Issues:</strong> Missing or outdated drivers</li>
+                    <li><strong>Configuration Drift:</strong> Non-compliant settings</li>
+                    <li><strong>Proactive Maintenance:</strong> Preventing issues before they occur</li>
+                </ul>
+            </div>
+
+            <h2 id="prerequisites"><span class="icon">🔧</span>Prerequisites</h2>
+            
+            <h3>1. NexThink Infrastructure</h3>
+            <ul>
+                <li><strong>NexThink Finder</strong> (Analytics Platform)</li>
+                <li><strong>NexThink Collector</strong> (Deployed on endpoints)</li>
+                <li><strong>NexThink Engine</strong> (Data processing)</li>
+                <li><strong>NexThink Act</strong> (Remote actions module) - <strong>REQUIRED for automation</strong></li>
+            </ul>
+
+            <h3>2. Access Requirements</h3>
+            <ul>
+                <li>NexThink Administrator access</li>
+                <li>PowerShell/Script deployment permissions</li>
+                <li>Active Directory (optional but recommended)</li>
+                <li>CMDB integration (optional)</li>
+            </ul>
+
+            <h3>3. Network Requirements</h3>
+            <ul>
+                <li>Endpoints must communicate with NexThink Engine (Port 443/HTTPS)</li>
+                <li>NexThink Engine to Finder (internal network)</li>
+            </ul>
+
+            <h2 id="phase1"><span class="icon">📊</span>Phase 1: Setup & Configuration (Week 1-2)</h2>
+            <span class="phase-badge phase1">Phase 1: Quick Setup</span>
+
+            <h3>Step 1: Enable NexThink Act Module</h3>
+            
+            <h4>1. Login to NexThink Finder</h4>
+            <pre><code>Navigate to: Administration > Modules > Act
+Enable: Remote Actions</code></pre>
+
+            <h4>2. Configure Act Settings</h4>
+            <pre><code>Settings:
+- Enable Remote Actions: ✅
+- Allow Script Execution: ✅
+- Require Approval: ☐ (for automation) or ✅ (for controlled rollout)
+- Execution Timeout: 300 seconds
+- Retry Failed Actions: ✅</code></pre>
+
+            <h4>3. Set Permissions</h4>
+            <pre><code>Administration > Users & Roles
+- Create "Automation Admin" role
+- Grant permissions:
+  - View Devices
+  - Execute Remote Actions
+  - Create Campaigns
+  - View Analytics</code></pre>
+
+            <h3>Step 2: Install NexThink Collector on Endpoints</h3>
+
+            <h4>1. Deployment Methods</h4>
+            <ul>
+                <li><strong>SCCM/Intune:</strong> Deploy MSI package</li>
+                <li><strong>Group Policy:</strong> Use GPO for MSI deployment</li>
+                <li><strong>Manual:</strong> For pilot testing</li>
+            </ul>
+
+            <h4>2. Collector Installation Command</h4>
+            <pre><code class="language-powershell"># PowerShell deployment script
+msiexec /i "NexThinkCollector.msi" /qn NXTCONFIGURATIONID=YOUR_CONFIG_ID NXTSERVERURL=https://nexthink.yourcompany.com</code></pre>
+
+            <h4>3. Verify Collector Status</h4>
+            <pre><code>NexThink Finder > Devices > Check device count
+Expected: All endpoints appear within 15 minutes</code></pre>
+
+            <h2 id="phase2"><span class="icon">🚀</span>Phase 2: Create Automation Use Cases (Week 3-4)</h2>
+            <span class="phase-badge phase2">Phase 2: Implementation</span>
+
+            <h3>Use Case 1: Disk Space Management</h3>
+            <div class="highlight-box">
+                <p><strong>Problem:</strong> Laptops/desktops running out of disk space</p>
+            </div>
+
+            <h4>Step 1: Create Investigation (Detection)</h4>
+            <pre><code>NexThink Finder > Investigations > Create New
+
+Name: Low Disk Space Detection
+Metric: Device > Storage > Free Space (C:)
+Condition: Free Space < 10%
+Scope: All Windows Devices
+Schedule: Every 4 hours</code></pre>
+
+            <h4>Step 2: Create Remote Action (Remediation)</h4>
+            <p><strong>Navigate to:</strong> Administration > Act > Remote Actions > Create</p>
+            
+            <p><strong>Action Details:</strong></p>
+            <pre><code>Name: Clean Temp Files and Disk Cleanup
+Description: Automatically clean temporary files and run disk cleanup
+Platform: Windows
+Execution: PowerShell</code></pre>
+
+            <p><strong>PowerShell Script:</strong></p>
+            <pre><code class="language-powershell"># Clean Temp Files Script
+
+# Clean Windows Temp
+Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue
+
+# Clean User Temp
+Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue
+
+# Clean Downloads older than 30 days
+$downloads = "$env:USERPROFILE\Downloads"
+Get-ChildItem -Path $downloads -Recurse -File | Where-Object {$_.LastWriteTime -lt (Get-Date).AddDays(-30)} | Remove-Item -Force -ErrorAction SilentlyContinue
+
+# Run Disk Cleanup
+Start-Process -FilePath cleanmgr.exe -ArgumentList "/sagerun:1" -Wait
+
+# Clear Windows Update Cache
+Stop-Service -Name wuauserv -Force
+Remove-Item -Path "C:\Windows\SoftwareDistribution\Download\*" -Recurse -Force -ErrorAction SilentlyContinue
+Start-Service -Name wuauserv
+
+# Return status
+$freespace = Get-WmiObject Win32_LogicalDisk -Filter "DeviceID='C:'" | Select-Object -ExpandProperty FreeSpace
+$freespaceGB = [math]::Round($freespace / 1GB, 2)
+Write-Output "Cleanup completed. Free space: $freespaceGB GB"</code></pre>
+
+            <h4>Step 3: Create Campaign (Automated Trigger)</h4>
+            <pre><code>Act > Campaigns > Create Campaign
+
+Name: Auto-Cleanup Low Disk Space
+Investigation: Low Disk Space Detection
+Remote Action: Clean Temp Files and Disk Cleanup
+Execution Mode: Automatic
+Target: Devices matching investigation
+Frequency: Daily
+Notification: Send email after execution</code></pre>
+
+            <h3>Use Case 2: High CPU Usage Remediation</h3>
+            <div class="highlight-box">
+                <p><strong>Problem:</strong> Applications consuming excessive CPU</p>
+            </div>
+
+            <h4>Investigation Setup</h4>
+            <pre><code>Name: High CPU Usage Detection
+Metric: Device > Performance > CPU Usage
+Condition: CPU Usage > 80% for 10 minutes
+Scope: All Devices
+Schedule: Every 15 minutes</code></pre>
+
+            <h4>Remote Action Script</h4>
+            <pre><code class="language-powershell"># High CPU Process Termination Script
+
+# Get top CPU consuming processes (excluding critical system processes)
+$excludeProcesses = @("System", "svchost", "csrss", "smss", "services", "lsass")
+$topProcesses = Get-Process | Where-Object {
+    $_.CPU -gt 50 -and $excludeProcesses -notcontains $_.ProcessName
+} | Sort-Object CPU -Descending | Select-Object -First 3
+
+# Log processes
+$logPath = "C:\ProgramData\NexThink\Logs\HighCPU.log"
+$topProcesses | ForEach-Object {
+    $logEntry = "$(Get-Date) - High CPU: $($_.ProcessName) - CPU: $($_.CPU)%"
+    Add-Content -Path $logPath -Value $logEntry
+}
+
+# Terminate non-critical processes after logging
+foreach ($proc in $topProcesses) {
+    if ($proc.ProcessName -notmatch "chrome|firefox|excel|word|outlook") {
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        Write-Output "Terminated process: $($proc.ProcessName)"
+    } else {
+        Write-Output "Skipped critical user app: $($proc.ProcessName)"
+    }
+}
+
+# Restart Windows Update service if hung
+$wuauserv = Get-Service -Name wuauserv
+if ($wuauserv.Status -eq "Running") {
+    $wuProcess = Get-Process -Name TrustedInstaller -ErrorAction SilentlyContinue
+    if ($wuProcess -and $wuProcess.CPU -gt 50) {
+        Restart-Service -Name wuauserv -Force
+        Write-Output "Restarted Windows Update service"
+    }
+}
+
+Write-Output "CPU remediation completed"</code></pre>
+
+            <h3>Use Case 3: Driver Update Automation</h3>
+            <div class="highlight-box">
+                <p><strong>Problem:</strong> Outdated or missing drivers causing issues</p>
+            </div>
+
+            <h4>Investigation</h4>
+            <pre><code>Name: Outdated Drivers Detection
+Metric: Device > Drivers > Driver Status
+Condition: Driver Age > 365 days OR Driver Status = Missing
+Scope: All Windows Devices</code></pre>
+
+            <h4>Remote Action Script</h4>
+            <pre><code class="language-powershell"># Driver Update Script (using Windows Update)
+
+# Enable driver updates via Windows Update
+$registryPath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching"
+Set-ItemProperty -Path $registryPath -Name "SearchOrderConfig" -Value 1
+
+# Trigger Windows Update for drivers
+Install-Module PSWindowsUpdate -Force -ErrorAction SilentlyContinue
+Import-Module PSWindowsUpdate
+
+# Get available driver updates
+$driverUpdates = Get-WindowsUpdate -MicrosoftUpdate -UpdateType Driver -AcceptAll -IgnoreReboot
+
+if ($driverUpdates) {
+    Write-Output "Installing $($driverUpdates.Count) driver updates..."
+    Install-WindowsUpdate -MicrosoftUpdate -UpdateType Driver -AcceptAll -IgnoreReboot
+    Write-Output "Driver updates completed"
+} else {
+    Write-Output "No driver updates available"
+}
+
+# Report driver status
+$drivers = Get-WmiObject Win32_PnPSignedDriver | Where-Object {$_.DeviceClass -ne $null}
+$outdatedDrivers = $drivers | Where-Object {
+    $_.DriverDate -and ([datetime]$_.DriverDate -lt (Get-Date).AddDays(-365))
+}
+
+Write-Output "Total Drivers: $($drivers.Count)"
+Write-Output "Outdated Drivers: $($outdatedDrivers.Count)"</code></pre>
+
+            <h3>Use Case 4: Memory Management</h3>
+            <div class="highlight-box">
+                <p><strong>Problem:</strong> High memory usage causing slowdowns</p>
+            </div>
+
+            <h4>Investigation</h4>
+            <pre><code>Name: High Memory Usage
+Metric: Device > Memory > Used Memory
+Condition: Memory Usage > 90%</code></pre>
+
+            <h4>Remote Action</h4>
+            <pre><code class="language-powershell"># Memory Cleanup Script
+
+# Clear standby memory
+Write-Output "Clearing standby memory..."
+$code = @"
+using System;
+using System.Runtime.InteropServices;
+
+public class MemoryManager {
+    [DllImport("kernel32.dll")]
+    public static extern bool SetProcessWorkingSetSize(IntPtr proc, int min, int max);
+    
+    public static void ClearMemory() {
+        SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);
+    }
+}
+"@
+
+Add-Type -TypeDefinition $code -Language CSharp
+[MemoryManager]::ClearMemory()
+
+# Close non-essential applications
+$nonEssential = @("Teams", "Slack", "Spotify", "Discord")
+foreach ($app in $nonEssential) {
+    $process = Get-Process -Name $app -ErrorAction SilentlyContinue
+    if ($process) {
+        Stop-Process -Name $app -Force
+        Write-Output "Closed $app to free memory"
+    }
+}
+
+# Clear DNS cache
+Clear-DnsClientCache
+Write-Output "DNS cache cleared"
+
+# Report memory status
+$memory = Get-WmiObject Win32_OperatingSystem
+$freeMemory = [math]::Round($memory.FreePhysicalMemory / 1MB, 2)
+$totalMemory = [math]::Round($memory.TotalVisibleMemorySize / 1MB, 2)
+$usedPercent = [math]::Round((($totalMemory - $freeMemory) / $totalMemory) * 100, 2)
+
+Write-Output "Memory Status: $usedPercent% used ($freeMemory GB free of $totalMemory GB)"</code></pre>
+
+            <h2 id="phase3"><span class="icon">📊</span>Phase 3: Dashboard & Monitoring (Week 5)</h2>
+            <span class="phase-badge phase3">Phase 3: Monitor</span>
+
+            <h3>Create Automation Dashboard</h3>
+            <p><strong>Navigate to:</strong> Dashboards > Create Dashboard</p>
+
+            <h4>Add Widgets:</h4>
+            
+            <p><strong>Widget 1: Automation Success Rate</strong></p>
+            <pre><code>Type: Score
+Metric: Act > Campaign Success Rate
+Period: Last 7 days</code></pre>
+
+            <p><strong>Widget 2: Devices Remediated</strong></p>
+            <pre><code>Type: Line Chart
+Metric: Act > Devices Remediated
+Group By: Campaign
+Period: Last 30 days</code></pre>
+
+            <p><strong>Widget 3: Top Issues Auto-Resolved</strong></p>
+            <pre><code>Type: Table
+Columns:
+  - Issue Type
+  - Count
+  - Success Rate
+  - Avg Resolution Time</code></pre>
+
+            <p><strong>Widget 4: Failed Automations</strong></p>
+            <pre><code>Type: List
+Filter: Campaign Status = Failed
+Show: Device Name, Campaign, Error Message</code></pre>
+
+            <h2 id="phase4"><span class="icon">🔔</span>Phase 4: Alerting & Notifications</h2>
+
+            <h3>Configure Alerts</h3>
+
+            <h4>1. Success Notifications</h4>
+            <pre><code>Administration > Alerts > Create Alert
+
+Name: Automation Success - Disk Cleanup
+Trigger: Campaign "Auto-Cleanup Low Disk Space" completes
+Condition: Success Rate > 90%
+Action: Send Email to IT Team
+Template: "Successfully cleaned disk space on [DeviceCount] devices"</code></pre>
+
+            <h4>2. Failure Alerts</h4>
+            <pre><code>Name: Automation Failure Alert
+Trigger: Campaign execution fails
+Condition: Failure Rate > 10%
+Action: 
+  - Send Email to Automation Admin
+  - Create ServiceNow Incident
+Template: "Campaign [CampaignName] failed on [FailedCount] devices. Review required."</code></pre>
+
+            <h2 id="phase5"><span class="icon">📈</span>Phase 5: Optimization & Scaling (Ongoing)</h2>
+
+            <h3>Performance Tuning</h3>
+
+            <h4>1. Review Automation Metrics</h4>
+            <pre><code>Monthly Review:
+- Success Rate per campaign
+- Time to remediation
+- Devices requiring manual intervention
+- Cost savings (avoided tickets)</code></pre>
+
+            <h4>2. Optimize Scripts</h4>
+            <ul>
+                <li>Add error handling</li>
+                <li>Improve logging</li>
+                <li>Reduce execution time</li>
+                <li>Add user notifications</li>
+            </ul>
+
+            <h4>3. Expand Coverage</h4>
+            <pre><code>After 30 days of successful automation:
+- Add more use cases
+- Increase automation scope
+- Reduce manual approvals</code></pre>
+
+            <h2 id="best-practices"><span class="icon">🎯</span>Best Practices</h2>
+
+            <h3>1. Start Small, Scale Gradually</h3>
+            <ul>
+                <li>Pilot with 10-50 devices</li>
+                <li>Test for 2 weeks</li>
+                <li>Expand to 100s, then 1000s</li>
+            </ul>
+
+            <h3>2. Always Test Scripts</h3>
+            <pre><code class="language-powershell"># Add testing mode flag
+param(
+    [switch]$TestMode = $false
+)
+
+if ($TestMode) {
+    Write-Output "TEST MODE: Would perform cleanup"
+    # Simulate actions
+} else {
+    # Actual cleanup
+}</code></pre>
+
+            <h3>3. Implement Logging</h3>
+            <pre><code class="language-powershell"># Centralized logging function
+function Write-NexThinkLog {
+    param($Message, $Level = "INFO")
+    
+    $logPath = "C:\ProgramData\NexThink\Logs\Automation.log"
+    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    $logEntry = "$timestamp [$Level] $Message"
+    
+    Add-Content -Path $logPath -Value $logEntry
+}
+
+Write-NexThinkLog "Starting disk cleanup" "INFO"</code></pre>
+
+            <h3>4. User Communication</h3>
+            <pre><code class="language-powershell"># Notify user before action
+$message = "NexThink is performing maintenance on your device. This will take 2-3 minutes."
+msg.exe * $message
+
+# Or use NexThink Engage for better notifications</code></pre>
+
+            <h3>5. Schedule Wisely</h3>
+            <ul>
+                <li><strong>Critical fixes:</strong> Immediate execution</li>
+                <li><strong>Performance optimization:</strong> During off-hours (e.g., 2 AM)</li>
+                <li><strong>User-impacting:</strong> Lunch hours or after work</li>
+            </ul>
+
+            <h2 id="metrics"><span class="icon">📊</span>Success Metrics</h2>
+            <p>Track these KPIs to measure success:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Target</th>
+                        <th>Current (Example)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Automation Success Rate</td>
+                        <td>>95%</td>
+                        <td>97%</td>
+                    </tr>
+                    <tr>
+                        <td>Avg Time to Remediation</td>
+                        <td><5 minutes</td>
+                        <td>3 minutes</td>
+                    </tr>
+                    <tr>
+                        <td>Tickets Prevented</td>
+                        <td>>70%</td>
+                        <td>78%</td>
+                    </tr>
+                    <tr>
+                        <td>Manual Intervention Rate</td>
+                        <td><5%</td>
+                        <td>3%</td>
+                    </tr>
+                    <tr>
+                        <td>User Satisfaction</td>
+                        <td>>4.5/5</td>
+                        <td>4.7/5</td>
+                    </tr>
+                    <tr>
+                        <td>Cost Savings/Month</td>
+                        <td>$50,000+</td>
+                        <td>$67,000</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2 id="troubleshooting"><span class="icon">🔧</span>Troubleshooting</h2>
+
+            <h3>Common Issues</h3>
+
+            <div class="warning-box">
+                <h4>Issue 1: Remote Actions Not Executing</h4>
+                <p><strong>Solution:</strong></p>
+                <pre><code>1. Check NexThink Collector is running:
+   Get-Service -Name NxtSvc
+   
+2. Verify network connectivity to NexThink Engine
+
+3. Check PowerShell execution policy:
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine</code></pre>
+            </div>
+
+            <div class="warning-box">
+                <h4>Issue 2: Script Fails with Permission Denied</h4>
+                <p><strong>Solution:</strong></p>
+                <pre><code>1. Run script as SYSTEM account in NexThink Act
+
+2. Or use scheduled task with SYSTEM privileges:
+   schtasks /create /tn "NexThinkCleanup" /tr "powershell.exe -File C:\Cleanup.ps1" /sc once /st 00:00 /ru SYSTEM</code></pre>
+            </div>
+
+            <div class="warning-box">
+                <h4>Issue 3: High False Positive Rate</h4>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Refine investigation thresholds</li>
+                    <li>Add exclusions for known good states</li>
+                    <li>Implement cool-down period between executions</li>
+                </ol>
+            </div>
+
+            <h2><span class="icon">🎉</span>Expected Outcomes</h2>
+            <div class="success-box">
+                <p><strong>After implementing NexThink Endpoint Management automation:</strong></p>
+                <ul>
+                    <li>✅ <strong>Reduce endpoint incidents by 60-80%</strong></li>
+                    <li>✅ <strong>Average resolution time: <5 minutes</strong> (vs. hours/days manual)</li>
+                    <li>✅ <strong>Free up IT staff for strategic work</strong></li>
+                    <li>✅ <strong>Improve end-user experience</strong> (proactive fixes)</li>
+                    <li>✅ <strong>Reduce support costs by $50K-100K/year</strong></li>
+                    <li>✅ <strong>Increase endpoint health scores by 40%</strong></li>
+                </ul>
+            </div>
+
+            <h2><span class="icon">📞</span>Next Steps</h2>
+            <ol>
+                <li><strong>Week 1-2:</strong> Setup NexThink infrastructure and pilot group</li>
+                <li><strong>Week 3-4:</strong> Implement 3-5 automation use cases</li>
+                <li><strong>Week 5:</strong> Monitor, measure, and optimize</li>
+                <li><strong>Week 6:</strong> Expand to full production</li>
+            </ol>
+
+            <p><strong>Need help?</strong> Contact your NexThink Customer Success Manager or Implementation Partner.</p>
+        </div>
+
+        <div class="footer">
+            <p><strong>NexThink Endpoint Management Automation - Implementation Guide</strong></p>
+            <p>Document Version: 1.0 | Last Updated: 2024 | Author: IT Automation Team</p>
+        </div>
+    </div>
+</body>
+</html>
+

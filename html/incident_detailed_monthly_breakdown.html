@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incident Detailed Monthly Automation</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 20px;
+        }
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 50px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 3.5em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.4em;
+            opacity: 0.95;
+        }
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            padding: 40px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .summary-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+            border-top: 5px solid #2a5298;
+        }
+        .summary-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+        }
+        .summary-card h3 {
+            color: #1e3c72;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+        .summary-card .value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #2a5298;
+        }
+        .summary-card .subtitle {
+            font-size: 0.95em;
+            color: #666;
+            margin-top: 10px;
+        }
+        .section {
+            padding: 50px;
+        }
+        .section h2 {
+            text-align: center;
+            font-size: 2.8em;
+            color: #1e3c72;
+            margin-bottom: 40px;
+        }
+        .chart-container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 450px;
+        }
+        .table-section {
+            padding: 50px;
+            background: #fafafa;
+        }
+        .table-section h2 {
+            text-align: center;
+            font-size: 2.8em;
+            color: #1e3c72;
+            margin-bottom: 40px;
+        }
+        .table-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        .table-container h3 {
+            font-size: 1.8em;
+            color: #1e3c72;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #2a5298;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #1e3c72;
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        tr:hover {
+            background: #f5f5f5;
+        }
+        .nexthink-row {
+            border-left: 4px solid #00a8e1;
+        }
+        .aisera-row {
+            border-left: 4px solid #6a11cb;
+        }
+        .platform-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+        }
+        .nexthink-badge {
+            background: linear-gradient(135deg, #00a8e1 0%, #0077b5 100%);
+        }
+        .aisera-badge {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+        .footer {
+            background: #1e1e1e;
+            color: white;
+            text-align: center;
+            padding: 35px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Detailed Incident Monthly Analysis</h1>
+            <p>Incidents - Per-Month Breakdown by Automation Type</p>
+        </div>
+
+        <div class="summary-section">
+            <div class="summary-card">
+                <h3>Total Incidents</h3>
+                <div class="value">14350</div>
+                <div class="subtitle">Analyzed</div>
+            </div>
+            <div class="summary-card">
+                <h3>Automation Types</h3>
+                <div class="value">23</div>
+                <div class="subtitle">Tracked categories</div>
+            </div>
+            <div class="summary-card">
+                <h3>Months Tracked</h3>
+                <div class="value">4</div>
+                <div class="subtitle">Monthly data</div>
+            </div>
+            <div class="summary-card">
+                <h3>Automation Rate</h3>
+                <div class="value">72.3%</div>
+                <div class="subtitle">Can be automated</div>
+            </div>
+            <div class="summary-card">
+                <h3>Annual Savings</h3>
+                <div class="value">$6101K</div>
+                <div class="subtitle">Projected ROI</div>
+            </div>
+        </div>
+
+        <!-- Top 5 Automation Types Trends -->
+        <div class="section">
+            <h2>📈 Top 5 Automation Types - Monthly Trends</h2>
+            <div class="chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="top5TrendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Tables by Phase -->
+        <div class="table-section">
+            <h2>📋 Detailed Monthly Breakdown by Automation Type</h2>
+            
+            <!-- Phase 1 Table -->
+            <div class="table-container">
+                <h3>Phase 1: Quick Wins (Months 1-3)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Automation Type</th>
+<th>Dec'26</th><th>Jan'26</th><th>Feb'26</th><th>Mar'26</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+<tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Password Reset</td><td>111</td><td>203</td><td>215</td><td>211</td><td><strong>740</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Printer Issues</td><td>68</td><td>187</td><td>135</td><td>126</td><td><strong>524</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Software Installation</td><td>33</td><td>50</td><td>21</td><td>46</td><td><strong>197</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Vpn Basic</td><td>1</td><td>7</td><td>6</td><td>8</td><td><strong>24</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Password Management</td><td>1</td><td>5</td><td>1</td><td>9</td><td><strong>476</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Basic Access Requests</td><td>12</td><td>30</td><td>38</td><td>32</td><td><strong>125</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Account Unlock</td><td>0</td><td>5</td><td>6</td><td>8</td><td><strong>94</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Software Requests</td><td>2</td><td>2</td><td>1</td><td>2</td><td><strong>10</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phase 2 Table -->
+            <div class="table-container">
+                <h3>Phase 2: Scale Up (Months 4-6)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Automation Type</th>
+<th>Dec'26</th><th>Jan'26</th><th>Feb'26</th><th>Mar'26</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+<tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Application Errors</td><td>183</td><td>455</td><td>619</td><td>880</td><td><strong>2850</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Network Issues</td><td>233</td><td>293</td><td>1026</td><td>677</td><td><strong>2304</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Endpoint Management</td><td>119</td><td>180</td><td>207</td><td>229</td><td><strong>1038</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Performance Issues</td><td>62</td><td>96</td><td>91</td><td>115</td><td><strong>364</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Cloud Services</td><td>235</td><td>204</td><td>183</td><td>1534</td><td><strong>5383</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Access Management</td><td>92</td><td>177</td><td>204</td><td>215</td><td><strong>800</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>License Management</td><td>9</td><td>19</td><td>16</td><td>18</td><td><strong>90</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>User Provisioning</td><td>9</td><td>6</td><td>6</td><td>8</td><td><strong>83</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phase 3 Table -->
+            <div class="table-container">
+                <h3>Phase 3: Advanced Automation (Months 7-12)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Automation Type</th>
+<th>Dec'26</th><th>Jan'26</th><th>Feb'26</th><th>Mar'26</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+<tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Security Monitoring</td><td>8</td><td>15</td><td>13</td><td>22</td><td><strong>58</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Advanced Remediation</td><td>6</td><td>8</td><td>4</td><td>34</td><td><strong>53</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Proactive Alerts</td><td>2</td><td>8</td><td>3</td><td>13</td><td><strong>29</strong></td></tr><tr class="nexthink-row"><td><span class="platform-badge nexthink-badge">NexThink</span></td><td>Predictive Maintenance</td><td>2</td><td>3</td><td>2</td><td>11</td><td><strong>18</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Analytics & Reporting</td><td>48</td><td>58</td><td>15</td><td>26</td><td><strong>165</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Complex Provisioning</td><td>21</td><td>28</td><td>14</td><td>32</td><td><strong>102</strong></td></tr><tr class="aisera-row"><td><span class="platform-badge aisera-badge">Aisera</span></td><td>Knowledge Management</td><td>1</td><td>0</td><td>0</td><td>1</td><td><strong>2</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Detailed Monthly Incident Analysis - Incident.csv</strong></p>
+            <p>Total: 14350 | Automation: 72.3% | Months: 4 | Savings: $6101414</p>
+        </div>
+    </div>
+
+    <script>
+        // Top 5 automation types trend chart
+        const top5Ctx = document.getElementById('top5TrendsChart').getContext('2d');
+        
+        const datasets = [
+{label: "Aisera: Cloud Services",data: [235, 204, 183, 1534],borderColor: "rgb(30, 60, 114)",backgroundColor: "rgba(30, 60, 114, 0.1)",borderWidth: 3,fill: true,tension: 0.4,pointRadius: 5},{label: "Nexthink: Application Errors",data: [183, 455, 619, 880],borderColor: "rgb(42, 82, 152)",backgroundColor: "rgba(42, 82, 152, 0.1)",borderWidth: 3,fill: true,tension: 0.4,pointRadius: 5},{label: "Nexthink: Network Issues",data: [233, 293, 1026, 677],borderColor: "rgb(0, 168, 225)",backgroundColor: "rgba(0, 168, 225, 0.1)",borderWidth: 3,fill: true,tension: 0.4,pointRadius: 5},{label: "Nexthink: Endpoint Management",data: [119, 180, 207, 229],borderColor: "rgb(106, 17, 203)",backgroundColor: "rgba(106, 17, 203, 0.1)",borderWidth: 3,fill: true,tension: 0.4,pointRadius: 5},{label: "Aisera: Access Management",data: [92, 177, 204, 215],borderColor: "rgb(17, 153, 142)",backgroundColor: "rgba(17, 153, 142, 0.1)",borderWidth: 3,fill: true,tension: 0.4,pointRadius: 5}
+        ];
+
+        new Chart(top5Ctx, {
+            type: 'line',
+            data: {
+                labels: ["Dec'26", "Jan'26", "Feb'26", "Mar'26"],
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Top 5 Incident Automation Types - Monthly Trends',
+                        font: { size: 18, weight: 'bold' }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, font: { size: 12 } }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Number of Incidents', font: { size: 14 } }
+                    },
+                    x: {
+                        title: { display: true, text: 'Month', font: { size: 14 } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

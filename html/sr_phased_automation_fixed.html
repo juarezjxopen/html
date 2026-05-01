@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Request Monthly Phased Automation</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 3.5em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.4em;
+            opacity: 0.95;
+        }
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            padding: 40px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .summary-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+            border-top: 5px solid #764ba2;
+        }
+        .summary-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+        }
+        .summary-card h3 {
+            color: #667eea;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+        .summary-card .value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 10px;
+        }
+        .summary-card .subtitle {
+            font-size: 0.95em;
+            color: #666;
+        }
+        .monthly-section {
+            padding: 50px;
+            background: #f9f9f9;
+        }
+        .monthly-section h2 {
+            text-align: center;
+            font-size: 2.8em;
+            color: #667eea;
+            margin-bottom: 40px;
+        }
+        .monthly-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        .month-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+        .month-card h3 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        .month-card .phase-label {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        .month-card.phase2 .phase-label {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .month-card.phase3 .phase-label {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .month-metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .month-metric:last-child {
+            border-bottom: none;
+        }
+        .month-metric .label {
+            color: #666;
+        }
+        .month-metric .value {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .phase-section {
+            padding: 50px;
+            border-bottom: 3px solid #e0e0e0;
+        }
+        .phase-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 35px;
+            padding: 25px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .phase1-header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .phase2-header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .phase3-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .phase-icon {
+            font-size: 4em;
+            margin-right: 25px;
+        }
+        .phase-info h2 {
+            font-size: 2.3em;
+            margin-bottom: 8px;
+        }
+        .phase-info p {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+            gap: 35px;
+            margin-top: 30px;
+        }
+        .platform-card {
+            background: #ffffff;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0e0;
+        }
+        .platform-card h3 {
+            font-size: 2em;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid #667eea;
+            display: flex;
+            align-items: center;
+        }
+        .platform-logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 15px;
+            font-size: 1.5em;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .nexthink-bg {
+            background: linear-gradient(135deg, #00a8e1 0%, #0077b5 100%);
+        }
+        .aisera-bg {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+        .automation-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 25px;
+            margin: 18px 0;
+            border-radius: 10px;
+            border-left: 6px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        .automation-item:hover {
+            transform: translateX(10px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .automation-item h4 {
+            color: #333;
+            font-size: 1.3em;
+            text-transform: capitalize;
+        }
+        .automation-item p {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.95em;
+        }
+        .automation-count {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .chart-section {
+            padding: 50px;
+            background: #fafafa;
+        }
+        .chart-section h2 {
+            text-align: center;
+            font-size: 2.8em;
+            color: #667eea;
+            margin-bottom: 50px;
+        }
+        .chart-container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 450px;
+        }
+        .roi-section {
+            padding: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .roi-section h2 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 40px;
+        }
+        .roi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+        .roi-card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 35px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        .roi-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        .roi-card .value {
+            font-size: 3.2em;
+            font-weight: bold;
+        }
+        .footer {
+            background: #333;
+            color: white;
+            text-align: center;
+            padding: 35px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Service Request Monthly Automation</h1>
+            <p>NexThink & Aisera - Month-by-Month Breakdown</p>
+        </div>
+
+        <div class="summary-section">
+            <div class="summary-card">
+                <h3>Total Tickets</h3>
+                <div class="value">2851</div>
+                <div class="subtitle">Service requests analyzed</div>
+            </div>
+            <div class="summary-card">
+                <h3>Phase 1 (Months 1-3)</h3>
+                <div class="value">157</div>
+                <div class="subtitle">Quick Wins - 5.5%</div>
+            </div>
+            <div class="summary-card">
+                <h3>Phase 2 (Months 4-6)</h3>
+                <div class="value">1760</div>
+                <div class="subtitle">Scale Up - 61.7%</div>
+            </div>
+            <div class="summary-card">
+                <h3>Phase 3 (Months 7-12)</h3>
+                <div class="value">35</div>
+                <div class="subtitle">Advanced - 1.2%</div>
+            </div>
+            <div class="summary-card">
+                <h3>Automation Rate</h3>
+                <div class="value">68.5%</div>
+                <div class="subtitle">Can be automated</div>
+            </div>
+        </div>
+
+        <!-- Monthly Breakdown -->
+        <div class="monthly-section">
+            <h2>📅 Month-by-Month Metrics</h2>
+            <div class="monthly-grid">
+
+                <div class="month-card phase1">
+                    <h3>Dec'26</h3>
+                    <div class="month-metric">
+                        <span class="label">Total Tickets:</span>
+                        <span class="value">329</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Quick Wins:</span>
+                        <span class="value">33</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Scale Up:</span>
+                        <span class="value">139</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Advanced:</span>
+                        <span class="value">2</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">NexThink:</span>
+                        <span class="value">82</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Aisera:</span>
+                        <span class="value">92</span>
+                    </div>
+                </div>
+
+                <div class="month-card phase2">
+                    <h3>Jan'26</h3>
+                    <div class="month-metric">
+                        <span class="label">Total Tickets:</span>
+                        <span class="value">594</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Quick Wins:</span>
+                        <span class="value">41</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Scale Up:</span>
+                        <span class="value">344</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Advanced:</span>
+                        <span class="value">7</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">NexThink:</span>
+                        <span class="value">167</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Aisera:</span>
+                        <span class="value">225</span>
+                    </div>
+                </div>
+
+                <div class="month-card phase2">
+                    <h3>Feb'26</h3>
+                    <div class="month-metric">
+                        <span class="label">Total Tickets:</span>
+                        <span class="value">780</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Quick Wins:</span>
+                        <span class="value">34</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Scale Up:</span>
+                        <span class="value">482</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Advanced:</span>
+                        <span class="value">16</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">NexThink:</span>
+                        <span class="value">316</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Aisera:</span>
+                        <span class="value">216</span>
+                    </div>
+                </div>
+
+                <div class="month-card phase2">
+                    <h3>Mar'26</h3>
+                    <div class="month-metric">
+                        <span class="label">Total Tickets:</span>
+                        <span class="value">1148</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Quick Wins:</span>
+                        <span class="value">49</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Scale Up:</span>
+                        <span class="value">795</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Advanced:</span>
+                        <span class="value">10</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">NexThink:</span>
+                        <span class="value">488</span>
+                    </div>
+                    <div class="month-metric">
+                        <span class="label">Aisera:</span>
+                        <span class="value">366</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-section">
+            <h2>📈 Automation Trends</h2>
+            
+            <div class="chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="phaseComparisonChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="totalVsAutomationChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 1 -->
+        <div class="phase-section">
+            <div class="phase-header phase1-header">
+                <div class="phase-icon">⚡</div>
+                <div class="phase-info">
+                    <h2>Phase 1: Quick Wins (Months 1-3)</h2>
+                    <p>High-volume, low-complexity automation</p>
+                </div>
+            </div>
+
+            <div class="platform-grid">
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo nexthink-bg">N</div>
+                        NexThink Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Password Reset</h4>
+                            <p>Self-service automation</p>
+                        </div>
+                        <div class="automation-count">52</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Printer Setup</h4>
+                            <p>Self-service automation</p>
+                        </div>
+                        <div class="automation-count">52</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Software Update</h4>
+                            <p>Self-service automation</p>
+                        </div>
+                        <div class="automation-count">10</div>
+                    </div>
+
+                </div>
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo aisera-bg">A</div>
+                        Aisera Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Software Request</h4>
+                            <p>Chatbot & workflow</p>
+                        </div>
+                        <div class="automation-count">32</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Password Reset</h4>
+                            <p>Chatbot & workflow</p>
+                        </div>
+                        <div class="automation-count">20</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Basic Access</h4>
+                            <p>Chatbot & workflow</p>
+                        </div>
+                        <div class="automation-count">13</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Account Unlock</h4>
+                            <p>Chatbot & workflow</p>
+                        </div>
+                        <div class="automation-count">2</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="phase-section" style="background: #f9f9f9;">
+            <div class="phase-header phase2-header">
+                <div class="phase-icon">📈</div>
+                <div class="phase-info">
+                    <h2>Phase 2: Scale Up (Months 4-6)</h2>
+                    <p>Medium complexity, broader coverage</p>
+                </div>
+            </div>
+
+            <div class="platform-grid">
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo nexthink-bg">N</div>
+                        NexThink Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Endpoint Management</h4>
+                            <p>Proactive monitoring</p>
+                        </div>
+                        <div class="automation-count">535</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Network Issues</h4>
+                            <p>Proactive monitoring</p>
+                        </div>
+                        <div class="automation-count">379</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Application Errors</h4>
+                            <p>Proactive monitoring</p>
+                        </div>
+                        <div class="automation-count">59</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Performance Issues</h4>
+                            <p>Proactive monitoring</p>
+                        </div>
+                        <div class="automation-count">12</div>
+                    </div>
+
+                </div>
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo aisera-bg">A</div>
+                        Aisera Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Cloud Access</h4>
+                            <p>Advanced workflows</p>
+                        </div>
+                        <div class="automation-count">586</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Access Management</h4>
+                            <p>Advanced workflows</p>
+                        </div>
+                        <div class="automation-count">584</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Provisioning</h4>
+                            <p>Advanced workflows</p>
+                        </div>
+                        <div class="automation-count">392</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>License Management</h4>
+                            <p>Advanced workflows</p>
+                        </div>
+                        <div class="automation-count">74</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 3 -->
+        <div class="phase-section">
+            <div class="phase-header phase3-header">
+                <div class="phase-icon">🎯</div>
+                <div class="phase-info">
+                    <h2>Phase 3: Advanced (Months 7-12)</h2>
+                    <p>Complex scenarios, AI-driven insights</p>
+                </div>
+            </div>
+
+            <div class="platform-grid">
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo nexthink-bg">N</div>
+                        NexThink Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Advanced Remediation</h4>
+                            <p>Predictive analytics</p>
+                        </div>
+                        <div class="automation-count">11</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Predictive Maintenance</h4>
+                            <p>Predictive analytics</p>
+                        </div>
+                        <div class="automation-count">6</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Proactive Alerts</h4>
+                            <p>Predictive analytics</p>
+                        </div>
+                        <div class="automation-count">1</div>
+                    </div>
+
+                </div>
+                <div class="platform-card">
+                    <h3>
+                        <div class="platform-logo aisera-bg">A</div>
+                        Aisera Automation
+                    </h3>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Analytics</h4>
+                            <p>Intelligent automation</p>
+                        </div>
+                        <div class="automation-count">11</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Knowledge Base</h4>
+                            <p>Intelligent automation</p>
+                        </div>
+                        <div class="automation-count">4</div>
+                    </div>
+
+                    <div class="automation-item">
+                        <div>
+                            <h4>Workflow Automation</h4>
+                            <p>Intelligent automation</p>
+                        </div>
+                        <div class="automation-count">3</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ROI -->
+        <div class="roi-section">
+            <h2>💰 Projected ROI</h2>
+            <div class="roi-grid">
+                <div class="roi-card">
+                    <h3>Phase 1 Tickets</h3>
+                    <div class="value">157</div>
+                    <p>Months 1-3</p>
+                </div>
+                <div class="roi-card">
+                    <h3>Phase 2 Tickets</h3>
+                    <div class="value">1760</div>
+                    <p>Months 4-6</p>
+                </div>
+                <div class="roi-card">
+                    <h3>Phase 3 Tickets</h3>
+                    <div class="value">35</div>
+                    <p>Months 7-12</p>
+                </div>
+                <div class="roi-card">
+                    <h3>Total Automated</h3>
+                    <div class="value">1952</div>
+                    <p>All phases</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Monthly Phased Automation Dashboard - NewSRDump.csv</strong></p>
+            <p>Total: 2851 | Automation: 68.5% | Months Tracked: 4</p>
+        </div>
+    </div>
+
+    <script>
+        // Monthly trend chart
+        const monthlyCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+        new Chart(monthlyCtx, {
+            type: 'line',
+            data: {
+                labels: ["Dec'26", "Jan'26", "Feb'26", "Mar'26"],
+                datasets: [
+                    {
+                        label: 'Phase 1 (Quick Wins)',
+                        data: [33, 41, 34, 49],
+                        borderColor: 'rgb(17, 153, 142)',
+                        backgroundColor: 'rgba(17, 153, 142, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Phase 2 (Scale Up)',
+                        data: [139, 344, 482, 795],
+                        borderColor: 'rgb(240, 147, 251)',
+                        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Phase 3 (Advanced)',
+                        data: [2, 7, 16, 10],
+                        borderColor: 'rgb(79, 172, 254)',
+                        backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Automation Opportunities by Month',
+                        font: { size: 16 }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, font: { size: 12 } }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Number of Tickets' }
+                    },
+                    x: {
+                        title: { display: true, text: 'Month' }
+                    }
+                }
+            }
+        });
+
+        // Phase comparison
+        const phaseCtx = document.getElementById('phaseComparisonChart').getContext('2d');
+        new Chart(phaseCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Phase 1 (Months 1-3)', 'Phase 2 (Months 4-6)', 'Phase 3 (Months 7-12)'],
+                datasets: [
+                    {
+                        label: 'NexThink',
+                        data: [114, 985, 18],
+                        backgroundColor: 'rgba(0, 168, 225, 0.8)',
+                        borderColor: 'rgba(0, 168, 225, 1)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Aisera',
+                        data: [67, 1636, 18],
+                        backgroundColor: 'rgba(106, 17, 203, 0.8)',
+                        borderColor: 'rgba(106, 17, 203, 1)',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Platform Comparison by Phase',
+                        font: { size: 16 }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, font: { size: 12 } }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Number of Tickets' }
+                    }
+                }
+            }
+        });
+
+        // Total vs Automation
+        const totalCtx = document.getElementById('totalVsAutomationChart').getContext('2d');
+        new Chart(totalCtx, {
+            type: 'bar',
+            data: {
+                labels: ["Dec'26", "Jan'26", "Feb'26", "Mar'26"],
+                datasets: [
+                    {
+                        label: 'Total Tickets',
+                        data: [329, 594, 780, 1148],
+                        backgroundColor: 'rgba(200, 200, 200, 0.5)',
+                        borderColor: 'rgba(150, 150, 150, 1)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Automatable',
+                        data: [174, 392, 532, 854],
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Total Tickets vs Automatable by Month',
+                        font: { size: 16 }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, font: { size: 12 } }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Number of Tickets' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
