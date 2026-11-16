@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>trade_telemetry.sql · Code View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --surface: #0d1b2a;
+  --surface-2: #11263b;
+  --border: #27445f;
+  --text: #e6edf5;
+  --muted: #9bb0c3;
+  --accent: #f97316;
+  --blue: #38bdf8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--blue); }
+.shell { width: min(1100px, calc(100% - 2rem)); margin: 0 auto; }
+.topbar { border-bottom: 1px solid rgba(155, 176, 195, .18); background: rgba(7, 17, 31, .92); }
+.topbar .shell { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { color: var(--text); text-decoration: none; font-weight: 800; }
+.brand span { color: var(--accent); }
+main { padding: 2rem 0 3rem; }
+.card { background: linear-gradient(145deg, rgba(17, 38, 59, .92), rgba(13, 27, 42, .9)); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .2); }
+.header { padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--border); }
+.header h1 { margin: 0 0 .35rem; font-size: 1.5rem; }
+.header p { margin: 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
+.button { display: inline-flex; align-items: center; min-height: 40px; padding: .65rem .9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface); text-decoration: none; font-weight: 700; }
+.button.primary { background: var(--accent); color: #1a0b02; border-color: var(--accent); }
+pre { margin: 0; padding: 1.2rem; overflow: auto; color: #c9d7e4; background: #07101b; font: .82rem/1.55 SFMono-Regular, Consolas, monospace; }
+ul.files { list-style: none; margin: 0; padding: 1rem 1.2rem 1.2rem; display: grid; gap: .7rem; }
+ul.files li { padding: .8rem .9rem; border: 1px solid var(--border); border-radius: 12px; background: rgba(13,27,42,.5); }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="shell"><a class="brand" href="../"><span>←</span> Risk engine code</a><a href="../../">Portfolio home</a></div></div>
+  <main class="shell">
+    <section class="card">
+      <div class="header">
+        <h1>trade_telemetry.sql</h1>
+        <p>Browser-rendered view for review. Raw file is still available if you want to download it.</p>
+        <div class="actions">
+          <a class="button primary" href="./index.html">All code artifacts</a>
+          <a class="button" href="trade_telemetry.sql">Download raw file</a>
+          <a class="button" href="../">Back to case study</a>
+        </div>
+      </div>
+      <pre><code>-- ==============================================================================
+-- OpenClaw Trade Telemetry &amp; Risk-Engine DDL Schema (MySQL 8.0+)
+-- Author: Juan Juarez (juanjuarez.org)
+-- Purpose: End-to-end telemetry pipeline schema capturing market snapshots,
+--          macro calendar risk filters, automated policy evaluation decisions,
+--          broker order staging, position telemetry, and post-mortem lessons.
+-- ==============================================================================
+
+CREATE DATABASE IF NOT EXISTS `trade_telemetry`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE `trade_telemetry`;
+
+-- ------------------------------------------------------------------------------
+-- 1. MARKET SNAPSHOTS
+-- Real-time underlying pricing, implied volatility regime, and expected moves.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `market_snapshots` (
+    `snapshot_id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `ticker`                VARCHAR(16) NOT NULL,
+    `spot_price`            DECIMAL(10, 4) NOT NULL,
+    `iv_rank`               DECIMAL(5, 2) NULL COMMENT &#x27;0.00 to 100.00 percentile rank&#x27;,
+    `iv_percentile`         DECIMAL(5, 2) NULL COMMENT &#x27;Trailing 1-year IV percentile&#x27;,
+    `vix_level`             DECIMAL(6, 2) NULL COMMENT &#x27;VIX index at snapshot time&#x27;,
+    `historical_vol_20d`    DECIMAL(6, 4) NULL COMMENT &#x27;20-day annualized realized volatility&#x27;,
+    `expected_move_1sd`     DECIMAL(10, 4) NULL COMMENT &#x27;1-standard deviation expected move&#x27;,
+    `expected_move_2sd`     DECIMAL(10, 4) NULL COMMENT &#x27;2-standard deviation expected move&#x27;,
+    `captured_at`           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`snapshot_id`),
+    INDEX `idx_ticker_captured` (`ticker`, `captured_at`)
+) ENGINE=InnoDB COMMENT=&#x27;Underlying price &amp; volatility regime telemetry&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 2. MACRO CATALYST CALENDAR
+-- High-impact binary event filters (FOMC, CPI, PPI, NFP, mega-cap earnings).
+-- Enforces mandatory de-risking and execution blackout windows.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `macro_catalyst_calendar` (
+    `catalyst_id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `event_name`            VARCHAR(64) NOT NULL COMMENT &#x27;e.g. FOMC Rate Decision, CPI Release, NVDA Earnings&#x27;,
+    `category`              ENUM(&#x27;FED_MONETARY&#x27;, &#x27;INFLATION_DATA&#x27;, &#x27;EMPLOYMENT_DATA&#x27;, &#x27;MEGA_EARNINGS&#x27;, &#x27;GEOPOLITICAL&#x27;) NOT NULL,
+    `event_timestamp`       DATETIME NOT NULL,
+    `blackout_start`        DATETIME NOT NULL COMMENT &#x27;Window where new open spreads are rejected&#x27;,
+    `blackout_end`          DATETIME NOT NULL COMMENT &#x27;Window where existing positions require hedging or closure&#x27;,
+    `impact_tier`           ENUM(&#x27;LOW&#x27;, &#x27;MEDIUM&#x27;, &#x27;HIGH&#x27;, &#x27;CRITICAL&#x27;) NOT NULL DEFAULT &#x27;HIGH&#x27;,
+    `is_active`             TINYINT(1) NOT NULL DEFAULT 1,
+    `notes`                 TEXT NULL,
+    `created_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`catalyst_id`),
+    INDEX `idx_blackout_window` (`blackout_start`, `blackout_end`, `is_active`)
+) ENGINE=InnoDB COMMENT=&#x27;Macro risk gating calendar for automated entry/exit filters&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 3. CANDIDATE SPREADS
+-- Ingested vertical options spreads and iron condors evaluated by the pipeline.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `candidate_spreads` (
+    `candidate_id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `snapshot_id`           BIGINT UNSIGNED NOT NULL,
+    `ticker`                VARCHAR(16) NOT NULL,
+    `strategy_type`         ENUM(&#x27;PUT_CREDIT_SPREAD&#x27;, &#x27;CALL_CREDIT_SPREAD&#x27;, &#x27;IRON_CONDOR&#x27;) NOT NULL,
+    `expiration_date`       DATE NOT NULL,
+    `dte`                   INT UNSIGNED NOT NULL COMMENT &#x27;Days to expiration at evaluation time&#x27;,
+    `short_strike`          DECIMAL(10, 4) NOT NULL,
+    `long_strike`           DECIMAL(10, 4) NOT NULL,
+    `condor_call_short`     DECIMAL(10, 4) NULL COMMENT &#x27;Used if Iron Condor&#x27;,
+    `condor_call_long`      DECIMAL(10, 4) NULL COMMENT &#x27;Used if Iron Condor&#x27;,
+    `short_delta`           DECIMAL(6, 4) NOT NULL,
+    `long_delta`            DECIMAL(6, 4) NOT NULL,
+    `spread_width`          DECIMAL(10, 4) NOT NULL,
+    `net_credit_offered`    DECIMAL(10, 4) NOT NULL,
+    `credit_width_ratio`    DECIMAL(6, 4) GENERATED ALWAYS AS (`net_credit_offered` / `spread_width`) STORED,
+    `bid_ask_spread_short`  DECIMAL(6, 4) NOT NULL,
+    `bid_ask_spread_long`   DECIMAL(6, 4) NOT NULL,
+    `created_at`            DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`candidate_id`),
+    FOREIGN KEY (`snapshot_id`) REFERENCES `market_snapshots` (`snapshot_id`) ON DELETE CASCADE,
+    INDEX `idx_candidate_filter` (`ticker`, `dte`, `short_delta`, `credit_width_ratio`)
+) ENGINE=InnoDB COMMENT=&#x27;Pre-evaluated spread structures ingested from options chains&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 4. POLICY EVALUATION AUDIT LOG
+-- Complete deterministic verification record: every rule verdict, stress-loss
+-- projection, and pass/fail reasoning executed by OpenClaw.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `policy_evaluations` (
+    `evaluation_id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `candidate_id`          BIGINT UNSIGNED NOT NULL,
+    `verdict`               ENUM(&#x27;APPROVED&#x27;, &#x27;REJECTED&#x27;, &#x27;WARNING_FLAGGED&#x27;) NOT NULL,
+    -- Rule compliance checks (1 = pass, 0 = fail)
+    `rule_dte_pass`         TINYINT(1) NOT NULL COMMENT &#x27;Target 10 &lt;= DTE &lt;= 16&#x27;,
+    `rule_delta_pass`       TINYINT(1) NOT NULL COMMENT &#x27;Target 0.15 &lt;= |delta| &lt;= 0.20&#x27;,
+    `rule_credit_ratio_pass` TINYINT(1) NOT NULL COMMENT &#x27;Target credit/width &gt;= 0.15 (15%)&#x27;,
+    `rule_liquidity_pass`   TINYINT(1) NOT NULL COMMENT &#x27;Bid/ask spread within tight threshold&#x27;,
+    `rule_macro_clear_pass` TINYINT(1) NOT NULL COMMENT &#x27;No active macro blackout window&#x27;,
+    `rule_stress_test_pass` TINYINT(1) NOT NULL COMMENT &#x27;Stress loss within defined risk tolerance&#x27;,
+    -- Quantitative metrics computed
+    `projected_stress_loss` DECIMAL(10, 4) NOT NULL COMMENT &#x27;Simulated loss under 1.5x expected adverse move&#x27;,
+    `max_defined_loss`      DECIMAL(10, 4) NOT NULL COMMENT &#x27;Width minus credit collected&#x27;,
+    `recommended_contracts` INT UNSIGNED NOT NULL DEFAULT 0,
+    `rejection_reasons`     JSON NULL COMMENT &#x27;Detailed list of violated policy constraints&#x27;,
+    `evaluator_engine`      VARCHAR(32) NOT NULL DEFAULT &#x27;OpenClaw-PolicyEngine-v2.4&#x27;,
+    `evaluated_at`          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`evaluation_id`),
+    FOREIGN KEY (`candidate_id`) REFERENCES `candidate_spreads` (`candidate_id`) ON DELETE CASCADE,
+    INDEX `idx_verdict_eval` (`verdict`, `evaluated_at`)
+) ENGINE=InnoDB COMMENT=&#x27;Audit trail of algorithmic policy and risk evaluations&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 5. BROKER LIMIT-ORDER STAGING
+-- Staged conditional limit orders with slippage protection and execution state.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `staged_orders` (
+    `order_id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `evaluation_id`         BIGINT UNSIGNED NOT NULL,
+    `broker_order_ref`      VARCHAR(64) NULL COMMENT &#x27;External broker order ticket ID&#x27;,
+    `account_type`          ENUM(&#x27;ROTH_IRA&#x27;, &#x27;TRADITIONAL_IRA&#x27;, &#x27;TAXABLE&#x27;) NOT NULL,
+    `order_status`          ENUM(&#x27;STAGED&#x27;, &#x27;TRANSMITTED&#x27;, &#x27;FILLED&#x27;, &#x27;REJECTED&#x27;, &#x27;CANCELLED&#x27;, &#x27;EXPIRED&#x27;) NOT NULL DEFAULT &#x27;STAGED&#x27;,
+    `order_action`          ENUM(&#x27;SELL_TO_OPEN&#x27;, &#x27;BUY_TO_CLOSE&#x27;, &#x27;SELL_TO_CLOSE&#x27;, &#x27;BUY_TO_OPEN&#x27;) NOT NULL,
+    `limit_price`           DECIMAL(10, 4) NOT NULL,
+    `max_slippage_cents`    DECIMAL(6, 4) NOT NULL DEFAULT 0.0300 COMMENT &#x27;Max 3 cents tolerance&#x27;,
+    `contracts_staged`      INT UNSIGNED NOT NULL,
+    `contracts_filled`      INT UNSIGNED NOT NULL DEFAULT 0,
+    `avg_fill_price`        DECIMAL(10, 4) NULL,
+    `staged_at`             DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `filled_at`             DATETIME(3) NULL,
+    PRIMARY KEY (`order_id`),
+    FOREIGN KEY (`evaluation_id`) REFERENCES `policy_evaluations` (`evaluation_id`),
+    INDEX `idx_order_state` (`order_status`, `staged_at`)
+) ENGINE=InnoDB COMMENT=&#x27;Limit order staging and fill execution telemetry&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 6. ACTIVE TRADE TELEMETRY &amp; RISK MONITORING
+-- Live position monitoring with real-time mark-to-market, delta drift,
+-- gamma cliff indicators, and automatic stop/take-profit triggers.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `trade_telemetry` (
+    `telemetry_id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `order_id`              BIGINT UNSIGNED NOT NULL,
+    `ticker`                VARCHAR(16) NOT NULL,
+    `strategy_type`         ENUM(&#x27;PUT_CREDIT_SPREAD&#x27;, &#x27;CALL_CREDIT_SPREAD&#x27;, &#x27;IRON_CONDOR&#x27;) NOT NULL,
+    `account_type`          ENUM(&#x27;ROTH_IRA&#x27;, &#x27;TRADITIONAL_IRA&#x27;, &#x27;TAXABLE&#x27;) NOT NULL,
+    `contracts`             INT UNSIGNED NOT NULL,
+    `initial_credit`        DECIMAL(10, 4) NOT NULL,
+    `take_profit_target`    DECIMAL(10, 4) GENERATED ALWAYS AS (`initial_credit` * 0.5000) STORED COMMENT &#x27;50% Take-Profit price&#x27;,
+    `stop_loss_trigger`     DECIMAL(10, 4) GENERATED ALWAYS AS (`initial_credit` * 2.0000) STORED COMMENT &#x27;2x Credit Stop boundary&#x27;,
+    `current_market_price`  DECIMAL(10, 4) NOT NULL,
+    `unrealized_pnl`        DECIMAL(12, 4) NOT NULL,
+    `peak_unrealized_pnl`   DECIMAL(12, 4) NOT NULL DEFAULT 0.0000,
+    `current_short_delta`   DECIMAL(6, 4) NOT NULL,
+    `is_short_strike_tested` TINYINT(1) NOT NULL DEFAULT 0 COMMENT &#x27;1 if underlying within 1% of short strike&#x27;,
+    `single_side_hedged`    TINYINT(1) NOT NULL DEFAULT 0 COMMENT &#x27;1 if tested leg trimmed/rolled&#x27;,
+    `last_monitored_at`     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`telemetry_id`),
+    FOREIGN KEY (`order_id`) REFERENCES `staged_orders` (`order_id`),
+    INDEX `idx_live_risk` (`is_short_strike_tested`, `unrealized_pnl`)
+) ENGINE=InnoDB COMMENT=&#x27;Real-time mark-to-market and automated trigger monitor&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 7. TRADE CLOSURES &amp; ATTRIBUTION
+-- Completed trades with trigger attribution, realized P&amp;L, and hold duration.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `trade_closures` (
+    `closure_id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `order_id`              BIGINT UNSIGNED NOT NULL,
+    `exit_trigger`          ENUM(&#x27;TAKE_PROFIT_50PCT&#x27;, &#x27;STOP_LOSS_2X&#x27;, &#x27;EXPIRATION_WORTHLESS&#x27;, &#x27;PRE_EVENT_DERISK&#x27;, &#x27;SINGLE_SIDE_DEFENSE&#x27;, &#x27;MANUAL_DISCRETIONARY&#x27;) NOT NULL,
+    `close_price`           DECIMAL(10, 4) NOT NULL,
+    `net_realized_pnl`      DECIMAL(12, 4) NOT NULL,
+    `roi_on_risk`           DECIMAL(8, 4) NOT NULL COMMENT &#x27;Realized P&amp;L / Max Capital at Risk&#x27;,
+    `hold_duration_hours`   DECIMAL(8, 2) NOT NULL,
+    `closed_at`             DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`closure_id`),
+    FOREIGN KEY (`order_id`) REFERENCES `staged_orders` (`order_id`),
+    INDEX `idx_exit_trigger` (`exit_trigger`, `closed_at`)
+) ENGINE=InnoDB COMMENT=&#x27;Realized trade execution and exit trigger attribution&#x27;;
+
+-- ------------------------------------------------------------------------------
+-- 8. LESSONS-LEARNED &amp; ENGINEERING POST-MORTEMS
+-- Formal SRE / platform incident-style post-mortem for any trade incurring
+-- abnormal slippage, stop breach, or volatility event.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lessons_learned_postmortems` (
+    `postmortem_id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `closure_id`            BIGINT UNSIGNED NOT NULL,
+    `market_regime`         ENUM(&#x27;LOW_VOL_TRENDING&#x27;, &#x27;HIGH_VOL_CHOP&#x27;, &#x27;EVENT_GAP&#x27;, &#x27;FLASH_SPIKE&#x27;, &#x27;ORDERLY_RANGE&#x27;) NOT NULL,
+    `incident_summary`      VARCHAR(255) NOT NULL,
+    `root_cause_analysis`   TEXT NOT NULL,
+    `guardrail_efficacy`    ENUM(&#x27;PREVENTED_DISASTER&#x27;, &#x27;OPERATED_AS_DESIGNED&#x27;, &#x27;EARLY_FALSE_ALARM&#x27;, &#x27;MISSED_PROTECTION&#x27;) NOT NULL,
+    `actionable_remedy`     TEXT NOT NULL COMMENT &#x27;Concrete parameter refinement or pipeline enhancement&#x27;,
+    `status`                ENUM(&#x27;OPEN_INVESTIGATION&#x27;, &#x27;RESOLVED_POLICY_UPDATED&#x27;, &#x27;ARCHIVED&#x27;) NOT NULL DEFAULT &#x27;RESOLVED_POLICY_UPDATED&#x27;,
+    `reviewed_by`           VARCHAR(64) NOT NULL DEFAULT &#x27;Juan Juarez&#x27;,
+    `created_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`postmortem_id`),
+    FOREIGN KEY (`closure_id`) REFERENCES `trade_closures` (`closure_id`)
+) ENGINE=InnoDB COMMENT=&#x27;Engineering post-mortems and continuous learning loops&#x27;;
+</code></pre>
+    </section>
+  </main>
+</body>
+</html>

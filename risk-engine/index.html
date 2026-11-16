@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A technical case study of a policy-driven options risk recommendation engine built by Juan Juarez.">
+  <meta property="og:title" content="Options Risk Recommendation Engine | Juan Juarez">
+  <meta property="og:description" content="Architecture, controls, telemetry, trade-log summary, and sanitized code for a defined-risk options recommendation workflow.">
+  <meta property="og:type" content="website">
+  <title>Options Risk Recommendation Engine | Juan Juarez</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="topbar">
+    <div class="shell">
+      <a class="brand" href="../">Juan Juarez <span>/ proof-of-work</span></a>
+      <nav class="nav" aria-label="Case study sections">
+        <a href="#architecture">Architecture</a>
+        <a href="#controls">Controls</a>
+        <a href="#trade-log">Trade log</a>
+        <a href="#code">Code</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="hero shell">
+    <div class="eyebrow">Technical case study · policy-as-code · telemetry</div>
+    <h1>Options Risk Recommendation Engine</h1>
+    <p class="hero-copy">A policy-driven workflow that turns option-chain data into reviewable, defined-risk recommendations. The objective is not to predict markets or place trades automatically; it is to make risk limits explicit, testable, observable, and difficult to bypass before a human decides what to do next.</p>
+    <div class="hero-actions">
+      <a class="button primary" href="#architecture">Inspect the system →</a>
+      <a class="button" href="code/risk_evaluator.py.html">View sanitized Python</a>
+      <a class="button" href="code/trade_telemetry.sql.html">View MySQL schema</a>
+    </div>
+    <div class="proof-strip" aria-label="Project highlights">
+      <div class="proof"><strong>10–16 DTE</strong><span>core QQQ policy window</span></div>
+      <div class="proof"><strong>0.15–0.20</strong><span>short-delta range</span></div>
+      <div class="proof"><strong>≥15%</strong><span>credit-to-width floor</span></div>
+      <div class="proof"><strong>Review only</strong><span>no autonomous order submit</span></div>
+    </div>
+  </header>
+
+  <main id="content">
+    <section id="architecture">
+      <div class="shell">
+        <div class="section-head">
+          <h2>End-to-end architecture</h2>
+          <p>Each stage produces an auditable artifact. Market data is normalized, scheduled events are checked, deterministic policies evaluate the candidate, and only a reviewable recommendation packet can advance to a human decision.</p>
+        </div>
+        <div class="pipeline" role="list" aria-label="Risk engine data flow">
+          <article class="node panel" role="listitem"><div class="node-icon">①</div><h3>Chain &amp; Greeks</h3><p>Bid/ask, IV, delta, gamma, theta, quote provenance, and expected-move context.</p><code>normalized_candidate</code></article>
+          <div class="arrow" aria-hidden="true">→</div>
+          <article class="node panel" role="listitem"><div class="node-icon">②</div><h3>Event Filter</h3><p>CPI, jobs, Fed decisions, and other catalysts become enforceable blackout windows.</p><code>event_risk_window</code></article>
+          <div class="arrow" aria-hidden="true">→</div>
+          <article class="node panel" role="listitem"><div class="node-icon">③</div><h3>Policy Evaluator</h3><p>OpenClaw orchestrates deterministic, versioned risk rules that pass, warn, or reject.</p><code>PASS · REVIEW · REJECT</code></article>
+          <div class="arrow" aria-hidden="true">→</div>
+          <article class="node panel" role="listitem"><div class="node-icon">④</div><h3>Recommendation Packet</h3><p>Suggested strikes, credit, max loss, and exit thresholds are prepared for human review.</p><code>no autonomous submit</code></article>
+          <div class="arrow" aria-hidden="true">→</div>
+          <article class="node panel" role="listitem"><div class="node-icon">⑤</div><h3>Trade &amp; Decision Telemetry</h3><p>Recommendations, fills, lifecycle events, and lessons learned are captured for analysis.</p><code>immutable audit trail</code></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="controls">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Guardrails, not predictions</h2>
+          <p>The engine recommends candidates only when they satisfy structural rules. Position risk is evaluated using defined maximum loss, event exposure, fill quality, and portfolio heat—not probability of profit alone.</p>
+        </div>
+        <div class="control-grid">
+          <article class="control panel"><div class="value">10–16</div><h3>Days to expiration</h3><p>Avoids the most severe expiration gamma while keeping time decay relevant for QQQ spread ideas.</p></article>
+          <article class="control panel"><div class="value">.15–.20</div><h3>Short delta</h3><p>Defines a consistent starting range while preserving room for human review and macro context.</p></article>
+          <article class="control panel"><div class="value">≥15%</div><h3>Credit / width</h3><p>Rejects asymmetric trades that do not pay enough for their defined maximum loss.</p></article>
+          <article class="control panel"><div class="value">50%</div><h3>Profit capture</h3><p>Recommends reducing winners after half the credit is retained instead of reaching for every last dollar.</p></article>
+          <article class="control panel"><div class="value">2×</div><h3>Review threshold</h3><p>Flags stressed positions for review while preserving the hard protection of long wings.</p></article>
+          <article class="control panel"><div class="value">One side</div><h3>Risk reduction</h3><p>Suggests reducing the threatened spread without adding contracts or increasing total maximum risk.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="case-study">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Volatility-spike behavior</h2>
+          <p>A scenario comparison showing how explicit controls change the response to stress. These are deterministic workflow examples, not performance claims and not autonomous trading behavior.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Scenario</th><th>Unmanaged short premium</th><th>Policy-managed workflow</th><th>Engineering outcome</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Calm decay</strong><br>Price remains inside short strikes.</td><td>Often held to expiration to maximize credit.</td><td class="good">Recommend capture near 50% when available.</td><td>Reduces late-cycle gamma and assignment exposure.</td></tr>
+              <tr><td><strong>Scheduled catalyst</strong><br>Major release falls inside the risk window.</td><td>Position may be considered based on delta alone.</td><td class="good">Reject or require explicit exception before recommendation.</td><td>Event awareness becomes a testable control.</td></tr>
+              <tr><td><strong>Volatility expansion</strong><br>One short strike becomes threatened.</td><td>Roll, add size, or wait for mean reversion.</td><td class="good">Recommend reducing the threatened side; do not increase portfolio heat.</td><td>Prevents a defensive adjustment from becoming a larger bet.</td></tr>
+              <tr><td><strong>Overnight gap</strong><br>Price opens beyond a breakeven.</td><td class="bad">Undefined-risk structures can produce open-ended loss.</td><td>Long wing caps contractual maximum loss; telemetry records deviation and response.</td><td>Tail risk is bounded, observable, and reviewable.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">The system does not assume model probability equals realized safety. It records gap risk, correlated exposure, payoff asymmetry, fill quality, and full maximum-loss math before surfacing a recommendation.</p>
+      </div>
+    </section>
+
+    <section id="trade-log">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Trade log summary</h2>
+          <p>The recommendation workflow feeds a PostgreSQL-backed trade log used for traceability, after-action review, and P&amp;L analysis. It is the operational journal behind the case study rather than a black-box spreadsheet.</p>
+        </div>
+        <div class="control-grid">
+          <article class="control panel"><div class="value">PostgreSQL</div><h3>Primary store</h3><p>Tracks date, ticker, strategy, expiration, legs, account type, entry price, credit, max loss, breakevens, result, close price, P&amp;L, and notes.</p></article>
+          <article class="control panel"><div class="value">CLI + API</div><h3>How it is used</h3><p><code>trade-log.py</code> supports list, add, close, summary, get, positions, snapshots, and raw query workflows for structured review.</p></article>
+          <article class="control panel"><div class="value">Telemetry</div><h3>Why it matters</h3><p>Lets me compare recommendations versus outcomes, tag event-driven failures, and capture post-mortems that improve later policy versions.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="code">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Sanitized implementation</h2>
+          <p>The public code uses mocked or sanitized inputs and contains no brokerage credentials, account identifiers, private keys, or live order submission. It demonstrates recommendation logic, data modeling, and testing discipline.</p>
+        </div>
+        <div class="code-grid">
+          <article class="code-card panel">
+            <header><h3>Policy evaluator</h3><span>Python</span></header>
+            <pre><code><span class="keyword">def</span> evaluate(candidate, policy):
+    failures = []
+    check(policy.min_dte &lt;= candidate.dte &lt;= policy.max_dte)
+    check(policy.delta_min &lt;= candidate.short_delta &lt;= policy.delta_max)
+    check(candidate.credit / candidate.width &gt;= policy.min_credit_ratio)
+    check(candidate.max_loss &lt;= candidate.account_equity * policy.trade_heat)
+
+    <span class="keyword">return</span> Decision(
+        status=<span class="string">"PASS"</span> <span class="keyword">if not</span> failures <span class="keyword">else</span> <span class="string">"REJECT"</span>,
+        reasons=failures,
+    )</code></pre>
+          </article>
+          <article class="code-card panel">
+            <header><h3>Decision telemetry</h3><span>MySQL</span></header>
+            <pre><code><span class="keyword">CREATE TABLE</span> policy_evaluations (
+  evaluation_id  BIGINT PRIMARY KEY AUTO_INCREMENT,
+  candidate_id   BIGINT NOT NULL,
+  decision       ENUM(<span class="string">'PASS'</span>,<span class="string">'REVIEW'</span>,<span class="string">'REJECT'</span>),
+  reasons_json   JSON NOT NULL,
+  max_loss       DECIMAL(12,2) NOT NULL,
+  evaluated_at   TIMESTAMP(6) NOT NULL
+);</code></pre>
+          </article>
+        </div>
+        <div class="hero-actions">
+          <a class="button primary" href="code/index.html">All code artifacts</a>
+          <a class="button" href="code/README.md.html">Code package README</a>
+          <a class="button" href="code/risk_evaluator.py.html">Evaluator</a>
+          <a class="button" href="code/test_risk_evaluator.py.html">Tests</a>
+          <a class="button" href="code/trade_telemetry.sql.html">Schema</a>
+          <a class="button" href="code/recommendation_scanner_qqq_12_14dte_condors.py.html">QQQ scanner</a>
+          <a class="button" href="code/recommendation_scanner_spx_5_8dte_condors.py.html">SPX scanner</a>
+          <a class="button" href="code/sample_qqq_put_credit_spread.json.html">Put spread JSON</a>
+          <a class="button" href="code/sample_qqq_iron_condor.json.html">Iron condor JSON</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="observability">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Operational evidence</h2>
+          <p>The same observability principles used in production systems are applied to recommendations: provenance, versioned policy, state transitions, measurable failure modes, and post-event learning.</p>
+        </div>
+        <div class="metric-list">
+          <article class="metric panel"><strong>Quote age</strong><span>Reject stale market inputs</span></article>
+          <article class="metric panel"><strong>Fill variance</strong><span>Compare midpoint versus execution</span></article>
+          <article class="metric panel"><strong>Policy drift</strong><span>Track decision changes by rule version</span></article>
+          <article class="metric panel"><strong>Risk utilization</strong><span>Trade and portfolio heat by recommendation</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <div class="disclaimer panel"><strong>Scope and disclaimer.</strong> This project demonstrates software architecture, policy automation, data modeling, and operational risk controls. It is not investment advice, a solicitation, a performance record, or an autonomous trading system. All public examples use sanitized or mocked data, and any broker submission remains a separate human-authorized action outside this repo.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="shell">Built as a technical proof-of-work by Juan Juarez · <a href="../">Return to portfolio</a></div></footer>
+</body>
+</html>

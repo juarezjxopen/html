@@ -1,0 +1,164 @@
+{
+  "data_source": "sanitized_example",
+  "underlying": "QQQ",
+  "underlying_price": 708.42,
+  "expiration": "2026-09-18",
+  "dte": 13,
+  "spread_type": "IRON_CONDOR",
+  "quantity": 1,
+  "legs": {
+    "put_short": {
+      "symbol": "QQQ_2026-09-18_675P",
+      "streamer_symbol": "SANITIZED:QQQ:675P",
+      "option_type": "P",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 675.0,
+      "bid": 1.34,
+      "ask": 1.41,
+      "mid": 1.375,
+      "mark": 1.38,
+      "iv": 0.214,
+      "delta": -0.168,
+      "gamma": 0.0108,
+      "theta": -0.121,
+      "vega": 0.093,
+      "rho": -0.027
+    },
+    "put_long": {
+      "symbol": "QQQ_2026-09-18_672P",
+      "streamer_symbol": "SANITIZED:QQQ:672P",
+      "option_type": "P",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 672.0,
+      "bid": 1.01,
+      "ask": 1.06,
+      "mid": 1.035,
+      "mark": 1.03,
+      "iv": 0.217,
+      "delta": -0.139,
+      "gamma": 0.0091,
+      "theta": -0.103,
+      "vega": 0.082,
+      "rho": -0.023
+    },
+    "call_short": {
+      "symbol": "QQQ_2026-09-18_740C",
+      "streamer_symbol": "SANITIZED:QQQ:740C",
+      "option_type": "C",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 740.0,
+      "bid": 1.11,
+      "ask": 1.18,
+      "mid": 1.145,
+      "mark": 1.15,
+      "iv": 0.208,
+      "delta": 0.161,
+      "gamma": 0.0101,
+      "theta": -0.115,
+      "vega": 0.088,
+      "rho": 0.026
+    },
+    "call_long": {
+      "symbol": "QQQ_2026-09-18_743C",
+      "streamer_symbol": "SANITIZED:QQQ:743C",
+      "option_type": "C",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 743.0,
+      "bid": 0.86,
+      "ask": 0.92,
+      "mid": 0.89,
+      "mark": 0.89,
+      "iv": 0.211,
+      "delta": 0.138,
+      "gamma": 0.0087,
+      "theta": -0.097,
+      "vega": 0.077,
+      "rho": 0.022
+    }
+  },
+  "components": {
+    "put_spread": {
+      "spread_type": "PUT",
+      "width": 3.0,
+      "credit": {
+        "net_bid": 0.28,
+        "net_mid": 0.34,
+        "net_ask": 0.4,
+        "pricing_mode": "mid",
+        "entry_credit": 0.34
+      },
+      "risk": {
+        "max_loss": 2.66,
+        "return_on_risk_pct": 12.78,
+        "prob_max_profit_pct": 83.2
+      },
+      "greeks_per_spread": {
+        "delta": 0.029,
+        "gamma": -0.0017,
+        "theta": 0.018,
+        "vega": -0.011,
+        "rho": 0.004
+      }
+    },
+    "call_spread": {
+      "spread_type": "CALL",
+      "width": 3.0,
+      "credit": {
+        "net_bid": 0.19,
+        "net_mid": 0.26,
+        "net_ask": 0.32,
+        "pricing_mode": "mid",
+        "entry_credit": 0.26
+      },
+      "risk": {
+        "max_loss": 2.74,
+        "return_on_risk_pct": 9.49,
+        "prob_max_profit_pct": 83.9
+      },
+      "greeks_per_spread": {
+        "delta": -0.023,
+        "gamma": -0.0014,
+        "theta": 0.018,
+        "vega": -0.011,
+        "rho": -0.004
+      }
+    }
+  },
+  "credit": {
+    "net_bid": 0.47,
+    "net_mid": 0.6,
+    "net_ask": 0.72,
+    "pricing_mode": "mid",
+    "entry_credit": 0.6
+  },
+  "risk": {
+    "put_width": 3.0,
+    "call_width": 3.0,
+    "max_loss": 2.4,
+    "return_on_risk_pct": 25.0,
+    "prob_max_profit_pct": 67.1
+  },
+  "greeks_per_spread": {
+    "delta": 0.006,
+    "gamma": -0.0031,
+    "theta": 0.036,
+    "vega": -0.022,
+    "rho": 0.0
+  },
+  "greeks_for_position": {
+    "delta": 0.6,
+    "gamma": -0.31,
+    "theta": 3.6,
+    "vega": -2.2,
+    "rho": 0.0
+  },
+  "average_iv": 0.2125,
+  "recommendation": {
+    "status": "REVIEW",
+    "summary": "Illustrative QQQ iron condor report for human review only."
+  }
+}

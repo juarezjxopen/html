@@ -1,13 +1,13 @@
 # Free Tier EC2 + ALB
 
-Terraform for the `free-tier-observability` EC2 instance in AWS account `664251210390` (`us-east-2`), extended with an internet-facing Application Load Balancer.
+Terraform for a free-tier observability EC2 instance, extended with an internet-facing Application Load Balancer.
 
 ## What It Does
 
-- Reuses the existing EC2 instance `i-0819f57cf5b6d8c85`
-- Reuses the existing key pair `openclaw-mini-key`
+- Reuses an existing EC2 instance
+- Reuses an existing SSH key pair
 - Creates an ALB security group
-- Creates an ALB across the default VPC subnets in `us-east-2`
+- Creates an ALB across the default VPC subnets in the selected AWS region
 - Creates an HTTPS target group on backend port `443`
 - Creates an HTTP listener on ALB port `80`
 
@@ -15,15 +15,15 @@ The target instance already serves content over HTTPS, so the ALB forwards to po
 
 ## Current Output
 
-- ALB DNS: `free-tier-alb-1709022302.us-east-2.elb.amazonaws.com`
-- URL: `http://free-tier-alb-1709022302.us-east-2.elb.amazonaws.com`
+- ALB DNS: produced as Terraform output after apply
+- URL: produced as Terraform output after apply
 
 ## Apply
 
 ```bash
 terraform init
-terraform plan -var 'key_name=openclaw-mini-key'
-terraform apply -var 'key_name=openclaw-mini-key'
+terraform plan -var 'key_name=your-existing-keypair'
+terraform apply -var 'key_name=your-existing-keypair'
 ```
 
 ## Notes

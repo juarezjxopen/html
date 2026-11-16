@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>recommendation_scanner_spx_5_8dte_condors.py · Code View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --surface: #0d1b2a;
+  --surface-2: #11263b;
+  --border: #27445f;
+  --text: #e6edf5;
+  --muted: #9bb0c3;
+  --accent: #f97316;
+  --blue: #38bdf8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--blue); }
+.shell { width: min(1100px, calc(100% - 2rem)); margin: 0 auto; }
+.topbar { border-bottom: 1px solid rgba(155, 176, 195, .18); background: rgba(7, 17, 31, .92); }
+.topbar .shell { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { color: var(--text); text-decoration: none; font-weight: 800; }
+.brand span { color: var(--accent); }
+main { padding: 2rem 0 3rem; }
+.card { background: linear-gradient(145deg, rgba(17, 38, 59, .92), rgba(13, 27, 42, .9)); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .2); }
+.header { padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--border); }
+.header h1 { margin: 0 0 .35rem; font-size: 1.5rem; }
+.header p { margin: 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
+.button { display: inline-flex; align-items: center; min-height: 40px; padding: .65rem .9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface); text-decoration: none; font-weight: 700; }
+.button.primary { background: var(--accent); color: #1a0b02; border-color: var(--accent); }
+pre { margin: 0; padding: 1.2rem; overflow: auto; color: #c9d7e4; background: #07101b; font: .82rem/1.55 SFMono-Regular, Consolas, monospace; }
+ul.files { list-style: none; margin: 0; padding: 1rem 1.2rem 1.2rem; display: grid; gap: .7rem; }
+ul.files li { padding: .8rem .9rem; border: 1px solid var(--border); border-radius: 12px; background: rgba(13,27,42,.5); }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="shell"><a class="brand" href="../"><span>←</span> Risk engine code</a><a href="../../">Portfolio home</a></div></div>
+  <main class="shell">
+    <section class="card">
+      <div class="header">
+        <h1>recommendation_scanner_spx_5_8dte_condors.py</h1>
+        <p>Browser-rendered view for review. Raw file is still available if you want to download it.</p>
+        <div class="actions">
+          <a class="button primary" href="./index.html">All code artifacts</a>
+          <a class="button" href="recommendation_scanner_spx_5_8dte_condors.py">Download raw file</a>
+          <a class="button" href="../">Back to case study</a>
+        </div>
+      </div>
+      <pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Sanitized SPX 5-8 DTE iron-condor recommendation scanner.
+
+Derived from a private workflow pattern, but intentionally reduced to mocked inputs,
+plain Python data structures, and review-oriented outputs.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+
+@dataclass(frozen=True)
+class CondorCandidate:
+    symbol: str
+    expiration: str
+    dte: int
+    put_short: float
+    put_long: float
+    call_short: float
+    call_long: float
+    put_short_delta: float
+    call_short_delta: float
+    entry_credit: float
+    wing_width: float
+
+    @property
+    def max_loss(self) -&gt; float:
+        return round(self.wing_width - self.entry_credit, 2)
+
+
+def evaluate(candidate: CondorCandidate) -&gt; tuple[str, list[str]]:
+    notes: list[str] = []
+    if not 5 &lt;= candidate.dte &lt;= 8:
+        notes.append(&quot;DTE outside 5-8 window&quot;)
+    if not 0.10 &lt;= abs(candidate.put_short_delta) &lt;= 0.18:
+        notes.append(&quot;put delta outside conservative SPX range&quot;)
+    if not 0.10 &lt;= abs(candidate.call_short_delta) &lt;= 0.18:
+        notes.append(&quot;call delta outside conservative SPX range&quot;)
+    if candidate.entry_credit &lt;= 0:
+        notes.append(&quot;non-positive credit&quot;)
+    if candidate.put_short &gt;= candidate.call_short:
+        notes.append(&quot;invalid strike ordering&quot;)
+    status = &quot;RECOMMEND_REVIEW&quot; if not notes else &quot;REJECT&quot;
+    return status, notes
+
+
+def render(candidates: Iterable[CondorCandidate]) -&gt; list[dict]:
+    rows = []
+    for candidate in candidates:
+        status, notes = evaluate(candidate)
+        rows.append(
+            {
+                &quot;symbol&quot;: candidate.symbol,
+                &quot;expiration&quot;: candidate.expiration,
+                &quot;dte&quot;: candidate.dte,
+                &quot;structure&quot;: f&quot;{candidate.put_short}/{candidate.put_long} / {candidate.call_short}/{candidate.call_long}&quot;,
+                &quot;entry_credit&quot;: candidate.entry_credit,
+                &quot;max_loss&quot;: candidate.max_loss,
+                &quot;review_threshold&quot;: round(candidate.entry_credit * 2.0, 2),
+                &quot;status&quot;: status,
+                &quot;notes&quot;: notes,
+            }
+        )
+    return rows
+
+
+if __name__ == &quot;__main__&quot;:
+    sample = [
+        CondorCandidate(&quot;SPX&quot;, &quot;2026-09-18&quot;, 6, 5400, 5390, 5710, 5720, -0.12, 0.11, 2.35, 10.0),
+        CondorCandidate(&quot;SPX&quot;, &quot;2026-09-18&quot;, 4, 5420, 5410, 5700, 5710, -0.21, 0.10, 1.95, 10.0),
+    ]
+    for row in render(sample):
+        print(row)
+</code></pre>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>risk_evaluator.py · Code View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --surface: #0d1b2a;
+  --surface-2: #11263b;
+  --border: #27445f;
+  --text: #e6edf5;
+  --muted: #9bb0c3;
+  --accent: #f97316;
+  --blue: #38bdf8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--blue); }
+.shell { width: min(1100px, calc(100% - 2rem)); margin: 0 auto; }
+.topbar { border-bottom: 1px solid rgba(155, 176, 195, .18); background: rgba(7, 17, 31, .92); }
+.topbar .shell { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { color: var(--text); text-decoration: none; font-weight: 800; }
+.brand span { color: var(--accent); }
+main { padding: 2rem 0 3rem; }
+.card { background: linear-gradient(145deg, rgba(17, 38, 59, .92), rgba(13, 27, 42, .9)); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .2); }
+.header { padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--border); }
+.header h1 { margin: 0 0 .35rem; font-size: 1.5rem; }
+.header p { margin: 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
+.button { display: inline-flex; align-items: center; min-height: 40px; padding: .65rem .9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface); text-decoration: none; font-weight: 700; }
+.button.primary { background: var(--accent); color: #1a0b02; border-color: var(--accent); }
+pre { margin: 0; padding: 1.2rem; overflow: auto; color: #c9d7e4; background: #07101b; font: .82rem/1.55 SFMono-Regular, Consolas, monospace; }
+ul.files { list-style: none; margin: 0; padding: 1rem 1.2rem 1.2rem; display: grid; gap: .7rem; }
+ul.files li { padding: .8rem .9rem; border: 1px solid var(--border); border-radius: 12px; background: rgba(13,27,42,.5); }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="shell"><a class="brand" href="../"><span>←</span> Risk engine code</a><a href="../../">Portfolio home</a></div></div>
+  <main class="shell">
+    <section class="card">
+      <div class="header">
+        <h1>risk_evaluator.py</h1>
+        <p>Browser-rendered view for review. Raw file is still available if you want to download it.</p>
+        <div class="actions">
+          <a class="button primary" href="./index.html">All code artifacts</a>
+          <a class="button" href="risk_evaluator.py">Download raw file</a>
+          <a class="button" href="../">Back to case study</a>
+        </div>
+      </div>
+      <pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;
+OpenClaw Risk-Rule Policy Evaluator &amp; Order Staging Engine (Sanitized Mock)
+Author: Juan Juarez (juanjuarez.org)
+
+Demonstrates the core evaluation logic for options credit spreads &amp; iron condors:
+1. Ingests candidate spread structures and current market telemetry.
+2. Checks macro calendar event blackouts (FOMC, CPI, etc.).
+3. Evaluates quantitative guardrails:
+   - DTE selection (10 to 16 DTE)
+   - Short Delta bounds (0.15 to 0.20)
+   - Minimum Credit-to-Width ratio (&gt;= 15%)
+   - Maximum bid/ask slippage
+4. Simulates adverse stress moves (1.5x expected move).
+5. Generates deterministic APPROVED / REJECTED audit records.
+6. Builds a reviewable recommendation packet with dynamic 50% take-profit and 2x credit review boundaries.
+&quot;&quot;&quot;
+
+from __future__ import annotations
+from dataclasses import dataclass, field
+from datetime import datetime, date, timedelta
+from enum import Enum
+from typing import List, Optional, Dict, Any
+import json
+import math
+
+
+class StrategyType(str, Enum):
+    PUT_CREDIT_SPREAD = &quot;PUT_CREDIT_SPREAD&quot;
+    CALL_CREDIT_SPREAD = &quot;CALL_CREDIT_SPREAD&quot;
+    IRON_CONDOR = &quot;IRON_CONDOR&quot;
+
+
+class MacroCategory(str, Enum):
+    FED_MONETARY = &quot;FED_MONETARY&quot;
+    INFLATION_DATA = &quot;INFLATION_DATA&quot;
+    EMPLOYMENT_DATA = &quot;EMPLOYMENT_DATA&quot;
+    MEGA_EARNINGS = &quot;MEGA_EARNINGS&quot;
+
+
+class EvaluationVerdict(str, Enum):
+    APPROVED = &quot;APPROVED&quot;
+    REJECTED = &quot;REJECTED&quot;
+    WARNING_FLAGGED = &quot;WARNING_FLAGGED&quot;
+
+
+@dataclass(frozen=True)
+class MacroEvent:
+    name: str
+    category: MacroCategory
+    event_time: datetime
+    blackout_start: datetime
+    blackout_end: datetime
+
+
+@dataclass(frozen=True)
+class MarketSnapshot:
+    ticker: str
+    spot_price: float
+    iv_percentile: float
+    expected_move_1sd: float
+    captured_at: datetime = field(default_factory=datetime.utcnow)
+
+
+@dataclass(frozen=True)
+class CandidateSpread:
+    ticker: str
+    strategy: StrategyType
+    expiration_date: date
+    dte: int
+    short_strike: float
+    long_strike: float
+    short_delta: float
+    long_delta: float
+    spread_width: float
+    bid_credit: float
+    ask_credit: float
+    short_bid_ask_spread: float
+
+    @property
+    def mid_credit(self) -&gt; float:
+        return round((self.bid_credit + self.ask_credit) / 2.0, 4)
+
+    @property
+    def credit_width_ratio(self) -&gt; float:
+        if self.spread_width &lt;= 0:
+            return 0.0
+        return round(self.mid_credit / self.spread_width, 4)
+
+    @property
+    def max_defined_loss(self) -&gt; float:
+        return round(self.spread_width - self.mid_credit, 4)
+
+
+@dataclass
+class PolicyEvaluationResult:
+    candidate: CandidateSpread
+    verdict: EvaluationVerdict
+    rejection_reasons: List[str]
+    rule_results: Dict[str, bool]
+    projected_stress_loss: float
+    max_defined_loss: float
+    take_profit_target: float
+    stop_loss_trigger: float
+    evaluated_at: datetime = field(default_factory=datetime.utcnow)
+
+
+@dataclass
+class StagedLimitOrder:
+    order_id: str
+    ticker: str
+    strategy: StrategyType
+    contracts: int
+    limit_credit: float
+    take_profit_limit: float
+    stop_loss_boundary: float
+    max_slippage: float = 0.03
+    status: str = &quot;STAGED&quot;
+    created_at: datetime = field(default_factory=datetime.utcnow)
+
+
+class OpenClawRiskPolicyEvaluator:
+    &quot;&quot;&quot;
+    Deterministic rule engine enforcing systematic capital preservation guardrails.
+    &quot;&quot;&quot;
+
+    def __init__(
+        self,
+        min_dte: int = 10,
+        max_dte: int = 16,
+        min_abs_delta: float = 0.15,
+        max_abs_delta: float = 0.20,
+        min_credit_width_ratio: float = 0.15,
+        max_bid_ask_spread: float = 0.10,
+        max_portfolio_stress_loss_pct: float = 0.02,  # 2% max stress loss on equity
+        portfolio_equity: float = 500_000.0,
+    ):
+        self.min_dte = min_dte
+        self.max_dte = max_dte
+        self.min_abs_delta = min_abs_delta
+        self.max_abs_delta = max_abs_delta
+        self.min_credit_width_ratio = min_credit_width_ratio
+        self.max_bid_ask_spread = max_bid_ask_spread
+        self.max_portfolio_stress_loss_pct = max_portfolio_stress_loss_pct
+        self.portfolio_equity = portfolio_equity
+
+    def evaluate_spread(
+        self,
+        candidate: CandidateSpread,
+        market: MarketSnapshot,
+        macro_calendar: List[MacroEvent],
+        evaluation_time: Optional[datetime] = None,
+    ) -&gt; PolicyEvaluationResult:
+        now = evaluation_time or datetime.utcnow()
+        rejections: List[str] = []
+        rules: Dict[str, bool] = {}
+
+        # 1. DTE Selection Guardrail (10 to 16 DTE)
+        # Avoids extreme gamma cliff of 0-5 DTE while maintaining rapid theta decay
+        dte_pass = self.min_dte &lt;= candidate.dte &lt;= self.max_dte
+        rules[&quot;rule_dte_range&quot;] = dte_pass
+        if not dte_pass:
+            rejections.append(
+                f&quot;DTE violation: {candidate.dte} DTE outside target window [{self.min_dte}, {self.max_dte}].&quot;
+            )
+
+        # 2. Short Delta Bound Guardrail (0.15 to 0.20)
+        # Statistical buffer &gt; 1 standard deviation out of the money
+        abs_delta = abs(candidate.short_delta)
+        delta_pass = self.min_abs_delta &lt;= abs_delta &lt;= self.max_abs_delta
+        rules[&quot;rule_delta_bound&quot;] = delta_pass
+        if not delta_pass:
+            rejections.append(
+                f&quot;Short delta violation: |Δ|={abs_delta:.3f} outside guideline [{self.min_abs_delta}, {self.max_abs_delta}].&quot;
+            )
+
+        # 3. Credit-to-Width Ratio Guardrail (&gt;= 15%)
+        # Enforces positive asymmetry: prevents risking $5 to make $0.20
+        ratio_pass = candidate.credit_width_ratio &gt;= self.min_credit_width_ratio
+        rules[&quot;rule_credit_width_ratio&quot;] = ratio_pass
+        if not ratio_pass:
+            rejections.append(
+                f&quot;Credit ratio violation: {candidate.credit_width_ratio:.1%} below minimum hurdle {self.min_credit_width_ratio:.1%}.&quot;
+            )
+
+        # 4. Bid-Ask Spread Liquidity Filter
+        liquidity_pass = candidate.short_bid_ask_spread &lt;= self.max_bid_ask_spread
+        rules[&quot;rule_liquidity_spread&quot;] = liquidity_pass
+        if not liquidity_pass:
+            rejections.append(
+                f&quot;Liquidity violation: Short bid/ask spread ${candidate.short_bid_ask_spread:.2f} exceeds max ${self.max_bid_ask_spread:.2f}.&quot;
+            )
+
+        # 5. Macro Event Blackout Gating
+        # Rejects entries ahead of high-impact catalysts (FOMC, CPI, Jobs reports)
+        macro_clean = True
+        for event in macro_calendar:
+            if event.blackout_start &lt;= now &lt;= event.blackout_end:
+                macro_clean = False
+                rejections.append(
+                    f&quot;Macro blackout active: &#x27;{event.name}&#x27; ({event.category.value}) &quot;
+                    f&quot;window active from {event.blackout_start.strftime(&#x27;%Y-%m-%d %H:%M&#x27;)} to {event.blackout_end.strftime(&#x27;%Y-%m-%d %H:%M&#x27;)}.&quot;
+                )
+        rules[&quot;rule_macro_event_clear&quot;] = macro_clean
+
+        # 6. Adverse Stress Loss Simulation
+        # Simulate an immediate 1.5x 1-SD adverse gap against the short strike
+        stress_loss_per_contract = self._simulate_stress_loss(candidate, market)
+        rules[&quot;rule_stress_simulation&quot;] = stress_loss_per_contract &lt;= (candidate.spread_width * 0.70)
+
+        # Calculate Systematic Exit Boundaries
+        # Rule: Take-profit at 50% credit collected; Stop-loss at 2x credit (100% loss of credit)
+        take_profit_target = round(candidate.mid_credit * 0.50, 4)
+        stop_loss_trigger = round(candidate.mid_credit * 2.00, 4)
+
+        verdict = EvaluationVerdict.APPROVED if len(rejections) == 0 else EvaluationVerdict.REJECTED
+
+        return PolicyEvaluationResult(
+            candidate=candidate,
+            verdict=verdict,
+            rejection_reasons=rejections,
+            rule_results=rules,
+            projected_stress_loss=stress_loss_per_contract,
+            max_defined_loss=candidate.max_defined_loss,
+            take_profit_target=take_profit_target,
+            stop_loss_trigger=stop_loss_trigger,
+            evaluated_at=now,
+        )
+
+    def stage_broker_order(
+        self,
+        evaluation: PolicyEvaluationResult,
+        contracts: int = 50,
+    ) -&gt; StagedLimitOrder:
+        &quot;&quot;&quot;
+        Creates a reviewable recommendation payload for approved evaluations.
+        &quot;&quot;&quot;
+        if evaluation.verdict != EvaluationVerdict.APPROVED:
+            raise ValueError(f&quot;Cannot stage unapproved candidate: {evaluation.rejection_reasons}&quot;)
+
+        c = evaluation.candidate
+        order_ref = f&quot;ORD-{c.ticker}-{int(datetime.utcnow().timestamp())}&quot;
+
+        return StagedLimitOrder(
+            order_id=order_ref,
+            ticker=c.ticker,
+            strategy=c.strategy,
+            contracts=contracts,
+            limit_credit=c.mid_credit,
+            take_profit_limit=evaluation.take_profit_target,
+            stop_loss_boundary=evaluation.stop_loss_trigger,
+            max_slippage=0.03,
+            status=&quot;STAGED&quot;,
+        )
+
+    def _simulate_stress_loss(self, candidate: CandidateSpread, market: MarketSnapshot) -&gt; float:
+        &quot;&quot;&quot;
+        Calculates projected loss under a 1.5x expected move adverse gap.
+        &quot;&quot;&quot;
+        adverse_move = market.expected_move_1sd * 1.5
+        if candidate.strategy == StrategyType.PUT_CREDIT_SPREAD:
+            simulated_spot = market.spot_price - adverse_move
+            intrinsic = max(0.0, candidate.short_strike - simulated_spot)
+        elif candidate.strategy == StrategyType.CALL_CREDIT_SPREAD:
+            simulated_spot = market.spot_price + adverse_move
+            intrinsic = max(0.0, simulated_spot - candidate.short_strike)
+        else:
+            intrinsic = max(0.0, adverse_move - (candidate.short_strike * 0.02))
+
+        simulated_loss = min(candidate.spread_width, intrinsic + (candidate.mid_credit * 0.3)) - candidate.mid_credit
+        return round(max(0.0, simulated_loss), 4)
+
+
+# ------------------------------------------------------------------------------
+# Demonstration / CLI Runner
+# ------------------------------------------------------------------------------
+if __name__ == &quot;__main__&quot;:
+    evaluator = OpenClawRiskPolicyEvaluator()
+
+    snapshot = MarketSnapshot(
+        ticker=&quot;QQQ&quot;,
+        spot_price=715.50,
+        iv_percentile=28.5,
+        expected_move_1sd=14.20,
+    )
+
+    macro_events = [
+        MacroEvent(
+            name=&quot;FOMC Rate Decision&quot;,
+            category=MacroCategory.FED_MONETARY,
+            event_time=datetime(2026, 11, 20, 14, 0),
+            blackout_start=datetime(2026, 11, 20, 10, 0),
+            blackout_end=datetime(2026, 11, 20, 16, 0),
+        )
+    ]
+
+    print(&quot;=== OpenClaw Risk Policy Evaluator Demo ===&quot;)
+
+    # Case A: Ideal Qualifying Spread (14 DTE, 0.17 Delta, 18% Credit Ratio)
+    qualifying = CandidateSpread(
+        ticker=&quot;QQQ&quot;,
+        strategy=StrategyType.PUT_CREDIT_SPREAD,
+        expiration_date=date(2026, 11, 28),
+        dte=14,
+        short_strike=695.0,
+        long_strike=690.0,
+        short_delta=-0.175,
+        long_delta=-0.110,
+        spread_width=5.0,
+        bid_credit=0.90,
+        ask_credit=0.94,
+        short_bid_ask_spread=0.04,
+    )
+
+    eval_a = evaluator.evaluate_spread(qualifying, snapshot, macro_events)
+    print(f&quot;\nCandidate A (Compliant Spread): Verdict = {eval_a.verdict.value}&quot;)
+    print(f&quot;  Credit Offered: ${qualifying.mid_credit:.2f} ({qualifying.credit_width_ratio:.1%} of width)&quot;)
+    print(f&quot;  Take-Profit 50%: ${eval_a.take_profit_target:.2f}&quot;)
+    print(f&quot;  Stop-Loss 2x:    ${eval_a.stop_loss_trigger:.2f}&quot;)
+    staged = evaluator.stage_broker_order(eval_a, contracts=50)
+    print(f&quot;  Order Staged: {staged.order_id} ({staged.contracts} cts @ ${staged.limit_credit:.2f})&quot;)
+
+    # Case B: Violating Spread (5 DTE - gamma risk, 0.32 Delta - too aggressive, 10% credit)
+    non_compliant = CandidateSpread(
+        ticker=&quot;QQQ&quot;,
+        strategy=StrategyType.CALL_CREDIT_SPREAD,
+        expiration_date=date(2026, 11, 18),
+        dte=5,
+        short_strike=725.0,
+        long_strike=730.0,
+        short_delta=0.320,
+        long_delta=0.220,
+        spread_width=5.0,
+        bid_credit=0.48,
+        ask_credit=0.52,
+        short_bid_ask_spread=0.08,
+    )
+
+    eval_b = evaluator.evaluate_spread(non_compliant, snapshot, macro_events)
+    print(f&quot;\nCandidate B (Aggressive Spread): Verdict = {eval_b.verdict.value}&quot;)
+    print(&quot;  Rejection reasons:&quot;)
+    for reason in eval_b.rejection_reasons:
+        print(f&quot;    - {reason}&quot;)
+</code></pre>
+    </section>
+  </main>
+</body>
+</html>

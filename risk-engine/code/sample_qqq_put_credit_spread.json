@@ -1,0 +1,79 @@
+{
+  "data_source": "sanitized_example",
+  "underlying": "QQQ",
+  "underlying_price": 708.42,
+  "expiration": "2026-09-18",
+  "dte": 13,
+  "spread_type": "PUT",
+  "quantity": 1,
+  "legs": {
+    "short": {
+      "symbol": "QQQ_2026-09-18_675P",
+      "streamer_symbol": "SANITIZED:QQQ:675P",
+      "option_type": "P",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 675.0,
+      "bid": 1.34,
+      "ask": 1.41,
+      "mid": 1.375,
+      "mark": 1.38,
+      "iv": 0.214,
+      "delta": -0.168,
+      "gamma": 0.0108,
+      "theta": -0.121,
+      "vega": 0.093,
+      "rho": -0.027
+    },
+    "long": {
+      "symbol": "QQQ_2026-09-18_672P",
+      "streamer_symbol": "SANITIZED:QQQ:672P",
+      "option_type": "P",
+      "expiration": "2026-09-18",
+      "dte": 13,
+      "strike": 672.0,
+      "bid": 1.01,
+      "ask": 1.06,
+      "mid": 1.035,
+      "mark": 1.03,
+      "iv": 0.217,
+      "delta": -0.139,
+      "gamma": 0.0091,
+      "theta": -0.103,
+      "vega": 0.082,
+      "rho": -0.023
+    }
+  },
+  "credit": {
+    "net_bid": 0.28,
+    "net_mid": 0.34,
+    "net_ask": 0.4,
+    "pricing_mode": "mid",
+    "entry_credit": 0.34
+  },
+  "risk": {
+    "width": 3.0,
+    "max_loss": 2.66,
+    "return_on_risk_pct": 12.78,
+    "prob_max_profit_pct": 83.2
+  },
+  "greeks_per_spread": {
+    "delta": 0.029,
+    "gamma": -0.0017,
+    "theta": 0.018,
+    "vega": -0.011,
+    "rho": 0.004
+  },
+  "greeks_for_position": {
+    "delta": 2.9,
+    "gamma": -0.17,
+    "theta": 1.8,
+    "vega": -1.1,
+    "rho": 0.4
+  },
+  "average_iv": 0.2155,
+  "recommendation": {
+    "status": "REVIEW",
+    "summary": "Illustrative 13 DTE QQQ put credit spread report for manual review only."
+  }
+}

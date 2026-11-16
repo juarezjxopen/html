@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Risk engine code artifacts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --surface: #0d1b2a;
+  --surface-2: #11263b;
+  --border: #27445f;
+  --text: #e6edf5;
+  --muted: #9bb0c3;
+  --accent: #f97316;
+  --blue: #38bdf8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--blue); }
+.shell { width: min(1100px, calc(100% - 2rem)); margin: 0 auto; }
+.topbar { border-bottom: 1px solid rgba(155, 176, 195, .18); background: rgba(7, 17, 31, .92); }
+.topbar .shell { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { color: var(--text); text-decoration: none; font-weight: 800; }
+.brand span { color: var(--accent); }
+main { padding: 2rem 0 3rem; }
+.card { background: linear-gradient(145deg, rgba(17, 38, 59, .92), rgba(13, 27, 42, .9)); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .2); }
+.header { padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--border); }
+.header h1 { margin: 0 0 .35rem; font-size: 1.5rem; }
+.header p { margin: 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
+.button { display: inline-flex; align-items: center; min-height: 40px; padding: .65rem .9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface); text-decoration: none; font-weight: 700; }
+.button.primary { background: var(--accent); color: #1a0b02; border-color: var(--accent); }
+pre { margin: 0; padding: 1.2rem; overflow: auto; color: #c9d7e4; background: #07101b; font: .82rem/1.55 SFMono-Regular, Consolas, monospace; }
+ul.files { list-style: none; margin: 0; padding: 1rem 1.2rem 1.2rem; display: grid; gap: .7rem; }
+ul.files li { padding: .8rem .9rem; border: 1px solid var(--border); border-radius: 12px; background: rgba(13,27,42,.5); }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="shell"><a class="brand" href="../"><span>←</span> Risk engine case study</a><a href="../../">Portfolio home</a></div></div>
+  <main class="shell">
+    <section class="card">
+      <div class="header">
+        <h1>Code artifacts</h1>
+        <p>Browser-friendly views of the sanitized files linked from the case study.</p>
+      </div>
+      <ul class="files"><li><strong>README.md</strong><br><a href="README.md.html">View in browser</a> · <a href="README.md">Download raw</a></li>
+<li><strong>risk_evaluator.py</strong><br><a href="risk_evaluator.py.html">View in browser</a> · <a href="risk_evaluator.py">Download raw</a></li>
+<li><strong>test_risk_evaluator.py</strong><br><a href="test_risk_evaluator.py.html">View in browser</a> · <a href="test_risk_evaluator.py">Download raw</a></li>
+<li><strong>trade_telemetry.sql</strong><br><a href="trade_telemetry.sql.html">View in browser</a> · <a href="trade_telemetry.sql">Download raw</a></li>
+<li><strong>recommendation_scanner_qqq_12_14dte_condors.py</strong><br><a href="recommendation_scanner_qqq_12_14dte_condors.py.html">View in browser</a> · <a href="recommendation_scanner_qqq_12_14dte_condors.py">Download raw</a></li>
+<li><strong>recommendation_scanner_spx_5_8dte_condors.py</strong><br><a href="recommendation_scanner_spx_5_8dte_condors.py.html">View in browser</a> · <a href="recommendation_scanner_spx_5_8dte_condors.py">Download raw</a></li>
+<li><strong>sample_qqq_put_credit_spread.json</strong><br><a href="sample_qqq_put_credit_spread.json.html">View in browser</a> · <a href="sample_qqq_put_credit_spread.json">Download raw</a></li>
+<li><strong>sample_qqq_iron_condor.json</strong><br><a href="sample_qqq_iron_condor.json.html">View in browser</a> · <a href="sample_qqq_iron_condor.json">Download raw</a></li></ul>
+    </section>
+  </main>
+</body>
+</html>

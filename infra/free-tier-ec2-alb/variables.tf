@@ -18,5 +18,5 @@ variable "key_name" {
 variable "alert_email" {
   description = "Email address to subscribe to the alarm SNS topic"
   type        = string
-  default     = "juarezjxopen@gmail.com"
+  default     = "alerts@example.com"
 }
