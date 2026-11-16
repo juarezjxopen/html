@@ -66,7 +66,17 @@ main section { padding: 3.8rem 0; }
 .section-head p { margin: 0; color: var(--muted); font-size: 1.05rem; }
 .panel { background: linear-gradient(145deg, rgba(17, 38, 59, .92), rgba(13, 27, 42, .9)); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .2); }
 
-.pipeline { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: stretch; gap: .55rem; }
+.pipeline {
+  display: grid;
+  grid-template-columns:
+    minmax(170px, 1fr) 34px
+    minmax(170px, 1fr) 34px
+    minmax(170px, 1fr) 34px
+    minmax(170px, 1fr) 34px
+    minmax(170px, 1fr);
+  align-items: stretch;
+  gap: .55rem;
+}
 .node {
   grid-column: span 1;
   padding: 1rem;
@@ -98,8 +108,12 @@ main section { padding: 3.8rem 0; }
   background: rgba(7, 17, 31, .65);
   white-space: normal;
 }
-.arrow { display: grid; place-items: center; color: var(--accent); font-size: 1.4rem; }
-.pipeline .node:nth-of-type(1), .pipeline .node:nth-of-type(3), .pipeline .node:nth-of-type(5), .pipeline .node:nth-of-type(7), .pipeline .node:nth-of-type(9) { grid-column: span 1; }
+.arrow {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 1.25rem;
+}
 
 .control-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .control { padding: 1.2rem; }
